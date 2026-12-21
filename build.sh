@@ -17,8 +17,8 @@ aapt2 link -o build/app-unsigned.apk \
   --java build/gen \
   --min-sdk-version 26 \
   --target-sdk-version 34 \
-  --version-code 10 \
-  --version-name 2.5-root \
+  --version-code 11 \
+  --version-name 2.6-root \
   build/res.zip
 
 echo "[3/7] javac"

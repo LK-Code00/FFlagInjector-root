@@ -82,6 +82,7 @@ public class MainActivity extends Activity {
     private ScrollView mainScroll;
     private ScrollView logScroll;
     private TextView status;
+    private TextView statusDot;
     private TextView logView;
     private TextView flagCountText;
     private TextView editorValidText;
@@ -197,7 +198,10 @@ public class MainActivity extends Activity {
     }
 
     private TextView sectionTitle(String text) {
-        return textView(text, 19.5f, TEXT, Typeface.BOLD, "sans-serif");
+        TextView title = textView(text, 20f, TEXT, Typeface.BOLD, "sans-serif");
+        title.setGravity(Gravity.CENTER);
+        title.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        return title;
     }
 
     private TextView desc(String text) {
@@ -391,13 +395,13 @@ public class MainActivity extends Activity {
         statusCard.setBackgroundResource(R.drawable.bg_card_dark);
         statusCard.setPadding(dp(16), dp(13), dp(16), dp(13));
 
-        TextView statusDot = textView("●", 13f, ACCENT, Typeface.NORMAL, "sans-serif");
+        statusDot = textView("●", 14f, MUTED2, Typeface.BOLD, "sans-serif");
         statusDot.setPadding(0, 0, dp(10), 0);
         statusCard.addView(statusDot);
 
-        status = textView(tx("Checking root and Roblox...", "Verificando root e Roblox..."), 12.5f, TEXT_SOFT,
+        status = textView(tx("Checking root...", "Verificando root..."), 13.5f, TEXT_SOFT,
                 Typeface.NORMAL, "sans-serif");
-        status.setLineSpacing(dp(2), 1f);
+        status.setGravity(Gravity.CENTER_VERTICAL);
         statusCard.addView(status, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
@@ -427,14 +431,19 @@ public class MainActivity extends Activity {
         // ===== Card: Flags =====
         LinearLayout flagsCard = card();
 
-        LinearLayout flagsHeader = new LinearLayout(this);
-        flagsHeader.setOrientation(LinearLayout.HORIZONTAL);
-        flagsHeader.setGravity(Gravity.CENTER_VERTICAL);
+        FrameLayout flagsHeader = new FrameLayout(this);
         TextView flagsTitle = sectionTitle(tx("FFlags Editor Pro", "Editor de FFlags"));
-        flagsHeader.addView(flagsTitle, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        FrameLayout.LayoutParams flagsTitleLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER);
+        flagsHeader.addView(flagsTitle, flagsTitleLp);
         flagCountText = textView("0", 19f, MUTED, Typeface.NORMAL, "sans-serif-medium");
-        flagsHeader.addView(flagCountText);
+        flagCountText.setBackgroundResource(R.drawable.bg_chip);
+        flagCountText.setPadding(dp(10), dp(4), dp(10), dp(4));
+        FrameLayout.LayoutParams flagCountLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.END | Gravity.CENTER_VERTICAL);
+        flagsHeader.addView(flagCountText, flagCountLp);
         flagsCard.addView(flagsHeader);
 
         flagsCard.addView(desc(tx("Edit the JSON or import a file. Choose one of three optimization levels, or select a saved JSON preset below.",
@@ -561,32 +570,47 @@ public class MainActivity extends Activity {
         // ===== Card: Log =====
         LinearLayout logCard = card();
 
-        LinearLayout logHeader = new LinearLayout(this);
-        logHeader.setOrientation(LinearLayout.HORIZONTAL);
-        logHeader.setGravity(Gravity.CENTER_VERTICAL);
+        FrameLayout logHeader = new FrameLayout(this);
         TextView logTitle = sectionTitle("Log");
-        logHeader.addView(logTitle, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        FrameLayout.LayoutParams logTitleLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER);
+        logHeader.addView(logTitle, logTitleLp);
         TextView logTag = textView(tx("live", "tempo real"), 11.5f, MUTED2,
                 Typeface.NORMAL, "sans-serif");
-        logHeader.addView(logTag);
+        FrameLayout.LayoutParams logTagLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.END | Gravity.CENTER_VERTICAL);
+        logHeader.addView(logTag, logTagLp);
         logCard.addView(logHeader);
-        logCard.addView(desc(tx("Recent injector activity.", "Atividade recente do injector.")));
+        logCard.addView(desc(tx("Recent activity — swipe inside to scroll.",
+                "Atividade recente — deslize dentro para rolar.")));
 
-        logScroll = new ScrollView(this);
+        logScroll = new LogScrollView(this);
         logScroll.setBackgroundResource(R.drawable.bg_log);
         logScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         logScroll.setClipToOutline(true);
+        logScroll.setNestedScrollingEnabled(true);
+        logScroll.setVerticalScrollBarEnabled(true);
+        logScroll.setScrollbarFadingEnabled(false);
+        logScroll.setScrollBarStyle(View.SCROLLBARS_INSIDE_INSET);
+        logScroll.setScrollBarSize(dp(5));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            logScroll.setVerticalScrollbarThumbDrawable(
+                    getDrawable(R.drawable.scrollbar_thumb));
+            logScroll.setVerticalScrollbarTrackDrawable(
+                    getDrawable(R.drawable.scrollbar_track));
+        }
 
         logView = textView(tx("Ready.\n", "Pronto.\n"), 11f, Color.parseColor("#A7F3D0"),
                 Typeface.NORMAL, "monospace");
         logView.setLineSpacing(dp(2), 1f);
-        logView.setPadding(dp(14), dp(14), dp(14), dp(14));
+        logView.setPadding(dp(14), dp(14), dp(20), dp(14));
         logScroll.addView(logView, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         LinearLayout.LayoutParams logLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(210));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(230));
         logLp.topMargin = dp(12);
         logCard.addView(logScroll, logLp);
         addCard(root, logCard);
@@ -1340,11 +1364,11 @@ public class MainActivity extends Activity {
                 if (idx >= 0) pkgSpinner.setSelection(idx);
 
                 String pkgText = String.join(", ", pkgs);
-                status.setText(tx("Root: " + (ready ? "OK (uid=0)" : "unavailable")
-                                + "\nRoblox: " + pkgText,
-                        "Root: " + (ready ? "OK (uid=0)" : "indisponível")
-                                + "\nRoblox: " + pkgText));
-                status.setTextColor(ready ? TEXT_SOFT : DANGER);
+                status.setText(ready
+                        ? tx("Root connected", "Root conectado")
+                        : tx("Root disconnected", "Root desconectado"));
+                status.setTextColor(TEXT_SOFT);
+                statusDot.setTextColor(ready ? SUCCESS : DANGER);
                 updateDockStatus();
 
                 appendLog("=== " + tx("Detection", "Detecção") + " ===\n");
@@ -1541,6 +1565,26 @@ public class MainActivity extends Activity {
      * EditText que permite tocar para editar, mas quando o dedo arrasta na vertical
      * rola a tela inteira (ScrollView pai) em vez de selecionar texto.
      */
+    private static class LogScrollView extends ScrollView {
+        LogScrollView(Context context) {
+            super(context);
+        }
+
+        @Override
+        public boolean dispatchTouchEvent(MotionEvent event) {
+            int action = event.getActionMasked();
+            if (getParent() != null && action == MotionEvent.ACTION_DOWN) {
+                getParent().requestDisallowInterceptTouchEvent(true);
+            }
+            boolean handled = super.dispatchTouchEvent(event);
+            if (getParent() != null
+                    && (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL)) {
+                getParent().requestDisallowInterceptTouchEvent(false);
+            }
+            return handled;
+        }
+    }
+
     private static class DragScrollEditText extends EditText {
         private final ScrollView target;
         private final int touchSlop;

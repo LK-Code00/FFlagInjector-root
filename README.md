@@ -10,6 +10,7 @@ The root fork of FFlag Injector for Android. English is the default app language
 - Import JSON files, paste/edit JSON, and copy the current configuration.
 - Read, apply, back up, restore, or clear `ClientAppSettings.json`.
 - Detect installed Roblox packages and display operation logs.
+- A compact root connection indicator and independently scrollable activity log.
 
 The built-in tiers do not force shadows, textures, resolution, or graphics quality. Roblox may ignore flags that are not on its current local-configuration allowlist, and network flags cannot improve the physical route to a server.
 

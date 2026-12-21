@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@drawable/bg_app_root</item>
+        <item name="android:colorAccent">#9B7BFF</item>
+        <item name="android:colorControlActivated">#9B7BFF</item>
+        <item name="android:statusBarColor">#0D0C11</item>
+        <item name="android:navigationBarColor">#0D0C11</item>
+        <item name="android:textColorPrimary">#F2F1F5</item>
+        <item name="android:textColorSecondary">#A6A4B2</item>
+    </style>
+
+    <style name="PurpleDialog" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/bg_dialog</item>
+        <item name="android:colorAccent">#9B7BFF</item>
+        <item name="android:colorControlActivated">#9B7BFF</item>
+        <item name="android:textColorPrimary">#F2F1F5</item>
+        <item name="android:textColorSecondary">#A6A4B2</item>
+        <item name="android:textColorTertiary">#A6A4B2</item>
+    </style>
+</resources>

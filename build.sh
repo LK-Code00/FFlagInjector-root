@@ -3,12 +3,6 @@ set -e
 
 cd "$(dirname "$0")"
 ANDROID_JAR=/data/data/com.termux/files/home/android-build/android-35/android.jar
-SHIZUKU_LIBS=(
-  libs/shizuku-api.jar
-  libs/shizuku-provider.jar
-  libs/shizuku-aidl-13.1.5.jar
-  libs/shizuku-shared-13.1.5.jar
-)
 
 rm -rf build
 mkdir -p build/gen build/classes build/dex
@@ -23,20 +17,17 @@ aapt2 link -o build/app-unsigned.apk \
   --java build/gen \
   --min-sdk-version 26 \
   --target-sdk-version 34 \
-  --version-code 8 \
-  --version-name 3.1 \
+  --version-code 9 \
+  --version-name 2.4-root \
   build/res.zip
 
 echo "[3/7] javac"
-javac -source 8 -target 8 \
-  -classpath "$ANDROID_JAR:$(IFS=:; echo "${SHIZUKU_LIBS[*]}")" \
-  -d build/classes \
+javac -source 8 -target 8 -classpath "$ANDROID_JAR" -d build/classes \
   $(find build/gen src -name '*.java')
 
 echo "[4/7] d8"
 find build/classes -name '*.class' > build/classes.list
-d8 --lib "$ANDROID_JAR" --min-api 26 --output build/dex \
-  $(cat build/classes.list) "${SHIZUKU_LIBS[@]}"
+d8 --lib "$ANDROID_JAR" --min-api 26 --output build/dex $(cat build/classes.list)
 
 echo "[5/7] add classes.dex"
 (cd build/dex && zip -u ../app-unsigned.apk classes.dex)

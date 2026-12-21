@@ -1,38 +1,30 @@
-# FFlag Injector — Shizuku
+# FFlag Injector — Root edition
 
-Android FastFlag editor and injector for Roblox, using **Shizuku** instead of an app-owned root shell.
+A versão root do FFlag Injector para Android. Ela é o fork da edição Shizuku e mantém a mesma interface, editor JSON, presets, importação de arquivos, backup, restauração e aplicação de flags.
 
-## Features
-
-- Shizuku API compatibility, including Shizuku Next.
-- Import JSON files or paste/edit JSON manually.
-- Built-in and custom presets.
-- Backup, restore, read and clear `ClientAppSettings.json`.
-- Roblox package detection.
-- FPS property toggle and application log.
-
-## Requirements
+## Requisitos
 
 - Android 8.0+.
-- Shizuku or Shizuku Next started through Wireless debugging, ADB or root.
-- Roblox installed.
+- Root funcional e `/system/bin/su`.
+- Roblox instalado.
 
-The app itself does not call `/system/bin/su`; privileged shell commands are created through Shizuku.
+## Instalação
 
-## Installation
-
-Download `FFlagInjector-Shizuku.apk` from the latest GitHub Release, install it, start Shizuku, then open the app and tap **Conectar Shizuku / detectar Roblox**. Grant the requested permission.
+Baixe `FFlagInjector-Root.apk` no release mais recente e instale. Conceda acesso root quando solicitado pelo sistema.
 
 ## Build
 
-This project uses the Android SDK command-line tools (`aapt2`, `javac`, `d8`, and `apksigner`) without Gradle. Set `ANDROID_JAR` in `build.sh` if needed and run:
+O projeto usa `aapt2`, `javac`, `d8` e `apksigner`, sem Gradle:
 
 ```bash
 bash build.sh
 ```
 
-The APK is generated at `build/FFlagInjector.apk`.
+O APK é gerado em `build/FFlagInjector.apk`.
 
-## Notes
+## Diferença entre as edições
 
-Roblox may silently ignore FastFlags that are not on its current local-configuration allowlist. FastFlags do not change the actual network route or create hardware performance.
+- **Shizuku:** executa comandos pelo Shizuku/Shizuku Next, sem o app chamar `su`.
+- **Root:** executa comandos diretamente por `/system/bin/su`.
+
+Roblox pode ignorar silenciosamente FastFlags que não estejam na allowlist atual de configuração local.

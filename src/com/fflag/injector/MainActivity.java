@@ -47,7 +47,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -55,7 +54,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 
-import rikka.shizuku.Shizuku;
 
 public class MainActivity extends Activity {
 
@@ -113,17 +111,10 @@ public class MainActivity extends Activity {
     private int activeTab = 0;
 
     private boolean settingText = false;
-    private boolean shizukuOk = false;
-    private boolean shizukuChecked = false;
+    private boolean rootOk = false;
+    private boolean rootChecked = false;
     private int flagCount = 0;
     private boolean jsonValid = true;
-
-    private final Shizuku.OnRequestPermissionResultListener shizukuPermissionListener =
-            (requestCode, grantResult) -> refreshRobloxAndRoot();
-    private final Shizuku.OnBinderReceivedListener shizukuBinderReceived =
-            () -> refreshRobloxAndRoot();
-    private final Shizuku.OnBinderDeadListener shizukuBinderDead =
-            () -> refreshRobloxAndRoot();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -154,9 +145,6 @@ public class MainActivity extends Activity {
 
         buildUi();
         loadPrefs();
-        Shizuku.addRequestPermissionResultListener(shizukuPermissionListener);
-        Shizuku.addBinderReceivedListenerSticky(shizukuBinderReceived);
-        Shizuku.addBinderDeadListener(shizukuBinderDead);
         refreshRobloxAndRoot();
     }
 
@@ -357,7 +345,7 @@ public class MainActivity extends Activity {
         subtitle.setPadding(0, dp(4), 0, 0);
         header.addView(subtitle);
 
-        TextView tagline = textView("FastFlags via Shizuku • sem root no app.", 13f,
+        TextView tagline = textView("FastFlags para Roblox • root.", 13f,
                 MUTED, Typeface.NORMAL, "sans-serif");
         tagline.setPadding(0, dp(7), 0, 0);
         header.addView(tagline);
@@ -376,7 +364,7 @@ public class MainActivity extends Activity {
         statusDot.setPadding(0, 0, dp(10), 0);
         statusCard.addView(statusDot);
 
-        status = textView("Verificando Shizuku e Roblox...", 12.5f, TEXT_SOFT,
+        status = textView("Verificando root e Roblox...", 12.5f, TEXT_SOFT,
                 Typeface.NORMAL, "sans-serif");
         status.setLineSpacing(dp(2), 1f);
         statusCard.addView(status, new LinearLayout.LayoutParams(
@@ -399,7 +387,7 @@ public class MainActivity extends Activity {
         deviceCard.addView(spinnerBox(pkgSpinner, pkgAdapter), new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        Button detectBtn = pillButton("Conectar Shizuku / detectar Roblox",
+        Button detectBtn = pillButton("Detectar Roblox / root",
                 R.drawable.bg_pill_outline, TEXT, false, v -> connectShizukuOrRefresh());
         addFullButton(deviceCard, detectBtn, 14, 52);
         addCard(root, deviceCard);
@@ -599,7 +587,7 @@ public class MainActivity extends Activity {
         TextView applyTitle = textView("Aplicar e fechar Roblox", 15f, Color.WHITE,
                 Typeface.BOLD, "sans-serif");
         applyTexts.addView(applyTitle);
-        TextView applySub = textView("FFlag Injector • Shizuku", 11.5f,
+        TextView applySub = textView("FFlag Injector • root", 11.5f,
                 Color.parseColor("#EDE9FE"), Typeface.NORMAL, "sans-serif");
         applySub.setPadding(0, dp(1), 0, 0);
         applyTexts.addView(applySub);
@@ -836,9 +824,9 @@ public class MainActivity extends Activity {
             return;
         }
         String flags = flagCount + (flagCount == 1 ? " flag pronta" : " flags prontas");
-        String shizukuTxt = !shizukuChecked ? "verificando Shizuku"
-                : (shizukuOk ? "Shizuku OK" : "Shizuku indisponível");
-        dockStatus.setText(flags + " • " + shizukuTxt);
+        String rootTxt = !rootChecked ? "verificando root"
+                : (rootOk ? "root OK" : "root indisponível");
+        dockStatus.setText(flags + " • " + rootTxt);
         dockStatus.setTextColor(flagCount == 0 ? MUTED2 : DOCK_SUB);
     }
 
@@ -1320,55 +1308,9 @@ public class MainActivity extends Activity {
         return new String(out.toByteArray(), StandardCharsets.UTF_8);
     }
 
-    private boolean hasShizukuPermission() {
-        try {
-            return Shizuku.pingBinder()
-                    && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED;
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    private void connectShizukuOrRefresh() {
-        try {
-            if (!Shizuku.pingBinder()) {
-                toast("Abra o Shizuku e toque em Iniciar.");
-                refreshRobloxAndRoot();
-            } else if (!hasShizukuPermission()) {
-                Shizuku.requestPermission(100);
-            } else {
-                refreshRobloxAndRoot();
-            }
-        } catch (Exception e) {
-            toast("Não foi possível conectar ao Shizuku.");
-        }
-    }
-
-    /**
-     * Cria um processo shell pelo Shizuku. O aplicativo não chama su e não
-     * precisa ter root próprio; a autorização vem do serviço Shizuku.
-     */
-    private Process newShizukuProcess(String cmd) throws Exception {
-        if (!Shizuku.pingBinder()) {
-            throw new IllegalStateException("Shizuku não está executando");
-        }
-        if (!hasShizukuPermission()) {
-            throw new SecurityException("Permissão do Shizuku não concedida");
-        }
-        Method method = Shizuku.class.getDeclaredMethod(
-                "newProcess", String[].class, String[].class, String.class);
-        method.setAccessible(true);
-        Object[] args = new Object[]{
-                new String[]{"sh", "-c", cmd},
-                null,
-                null
-        };
-        return (Process) method.invoke(null, args);
-    }
-
     private String runSu(String cmd) {
         try {
-            Process p = newShizukuProcess(cmd);
+            Process p = Runtime.getRuntime().exec(new String[]{"/system/bin/su", "-c", cmd});
             String out = readStream(p.getInputStream());
             String err = readStream(p.getErrorStream());
             p.waitFor();
@@ -1381,7 +1323,7 @@ public class MainActivity extends Activity {
 
     private String runSuWithInput(String cmd, String input) {
         try {
-            Process p = newShizukuProcess(cmd);
+            Process p = Runtime.getRuntime().exec(new String[]{"/system/bin/su", "-c", cmd});
             OutputStream os = p.getOutputStream();
             os.write(input.getBytes(StandardCharsets.UTF_8));
             os.flush();
@@ -1430,13 +1372,13 @@ public class MainActivity extends Activity {
     private void refreshRobloxAndRoot() {
         new Thread(() -> {
             String id = runSu("id");
-            boolean ready = hasShizukuPermission();
+            boolean ready = id.contains("uid=0");
             List<String> pkgs = detectPackages();
             String procs = runSu("ps -A 2>/dev/null | grep -i roblox");
 
             runOnUiThread(() -> {
-                shizukuOk = ready;
-                shizukuChecked = true;
+                rootOk = ready;
+                rootChecked = true;
                 robloxPkgs.clear();
                 robloxPkgs.addAll(pkgs);
                 pkgAdapter.notifyDataSetChanged();
@@ -1444,15 +1386,13 @@ public class MainActivity extends Activity {
                 if (idx >= 0) pkgSpinner.setSelection(idx);
 
                 String pkgText = String.join(", ", pkgs);
-                String uid = id.contains("uid=") ? id : "sem resposta";
-                status.setText("Shizuku: " + (ready ? "OK (" + uid + ")" : "não conectado")
+                status.setText("Root: " + (ready ? "OK (uid=0)" : "NEGADO/INDISPONÍVEL")
                         + "\nRoblox: " + pkgText);
                 status.setTextColor(ready ? TEXT_SOFT : DANGER);
                 updateDockStatus();
 
                 appendLog("=== Detecção ===\n");
-                appendLog("Shizuku: " + (ready ? "conectado" : "indisponível") + "\n");
-                appendLog("id remoto: " + id + "\n");
+                appendLog("id: " + id + "\n");
                 appendLog("pacotes: " + pkgText + "\n");
                 appendLog("processos:\n" + (procs.isEmpty() ? "(nenhum)" : procs) + "\n\n");
             });
@@ -1638,13 +1578,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    @Override
-    protected void onDestroy() {
-        Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener);
-        Shizuku.removeBinderReceivedListener(shizukuBinderReceived);
-        Shizuku.removeBinderDeadListener(shizukuBinderDead);
-        super.onDestroy();
-    }
 
     /**
      * EditText que permite tocar para editar, mas quando o dedo arrasta na vertical

@@ -388,7 +388,7 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         Button detectBtn = pillButton("Detectar Roblox / root",
-                R.drawable.bg_pill_outline, TEXT, false, v -> connectShizukuOrRefresh());
+                R.drawable.bg_pill_outline, TEXT, false, v -> refreshRobloxAndRoot());
         addFullButton(deviceCard, detectBtn, 14, 52);
         addCard(root, deviceCard);
 
@@ -1295,7 +1295,7 @@ public class MainActivity extends Activity {
     }
 
     // =========================
-    // Shizuku / shell
+    // Root / shell
     // =========================
 
     private static String readStream(InputStream is) throws IOException {

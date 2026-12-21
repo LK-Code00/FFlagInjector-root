@@ -1,0 +1,5 @@
+{
+  "DFIntTaskSchedulerTargetFps": 60,
+  "DFFlagReduceCPUWhenBG": true,
+  "FFlagPreloadAllFonts": true
+}

@@ -1,0 +1,8 @@
+{
+  "DFIntTaskSchedulerTargetFps": 90,
+  "DFFlagReduceCPUWhenBG": true,
+  "FFlagPreloadAllFonts": true,
+  "FFlagFastGPULightCulling3": true,
+  "DFIntS2PhysicsSenderRate": 60,
+  "DFIntRakNetMtuValue1InBytes": 1200
+}

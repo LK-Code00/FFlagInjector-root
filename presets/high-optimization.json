@@ -1,0 +1,15 @@
+{
+  "DFIntTaskSchedulerTargetFps": 120,
+  "DFFlagReduceCPUWhenBG": true,
+  "FFlagPreloadAllFonts": true,
+  "FFlagFastGPULightCulling3": true,
+  "FIntSimWorldTaskQueueParallelTasks": 6,
+  "FIntSmoothClusterTaskQueueMaxParallelTasks": 6,
+  "DFIntMegaReplicatorNumParallelTasks": 4,
+  "DFIntReplicationDataCacheNumParallelTasks": 4,
+  "DFIntS2PhysicsSenderRate": 60,
+  "DFIntPhysicsSenderMaxBandwidthBps": 75000,
+  "DFIntRakNetMtuValue1InBytes": 1200,
+  "DFIntRakNetNakResendDelayRttPercent": 50,
+  "DFFlagRakNetUseSlidingWindow4": true
+}

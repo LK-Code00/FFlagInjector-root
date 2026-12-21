@@ -87,8 +87,10 @@ public class MainActivity extends Activity {
     private TextView editorValidText;
     private TextView dockStatus;
     private TextView deletePresetText;
+    private TextView languageButton;
     private Spinner pkgSpinner;
     private Spinner presetSpinner;
+    private Spinner customPresetSpinner;
     private CheckBox fpsPropCheck;
     private LinearLayout dock;
 
@@ -97,12 +99,14 @@ public class MainActivity extends Activity {
     private String[] presetNames;
     private String[] presetJsons;
     private ArrayAdapter<String> presetAdapter;
+    private ArrayAdapter<String> customPresetAdapter;
     private final List<String> presetOptionNames = new ArrayList<>();
     private final List<String> presetOptionJsons = new ArrayList<>();
     private final List<String> userPresetNames = new ArrayList<>();
     private final LinkedHashMap<String, String> userPresetJsons = new LinkedHashMap<>();
     private String selectedCustomPresetName = null;
     private boolean suppressPresetLoad = false;
+    private boolean languagePt = false;
 
     private final View[] sectionViews = new View[5];
     private final FrameLayout[] navIcons = new FrameLayout[5];
@@ -119,27 +123,17 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        languagePt = getSharedPreferences("fflag_injector", MODE_PRIVATE)
+                .getBoolean("language_pt", false);
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
         getWindow().getDecorView().setSystemUiVisibility(0);
 
-        presetNames = new String[]{
-                "Personalizado",
-                "Full Potência (Ping + FPS)",
-                "Completo (FPS + Ping)",
-                "FPS Potente",
-                "Ping / Interpolação",
-                "Low End (60 FPS)",
-                "Sem flags"
-        };
+        setPresetNames();
         presetJsons = new String[]{
-                null,
-                presetFullPotencia(),
-                presetCompleto(),
-                presetFps(),
-                presetPing(),
-                presetLowEnd(),
-                "{}"
+                presetLowOptimization(),
+                presetMediumOptimization(),
+                presetHighOptimization()
         };
         loadUserPresets();
 
@@ -148,8 +142,32 @@ public class MainActivity extends Activity {
         refreshRobloxAndRoot();
     }
 
+    private void setPresetNames() {
+        presetNames = new String[]{
+                tx("Low optimization", "Otimização baixa"),
+                tx("Medium optimization", "Otimização média"),
+                tx("High optimization", "Otimização alta")
+        };
+    }
+
     private int dp(int v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    private String tx(String english, String portuguese) {
+        return languagePt ? portuguese : english;
+    }
+
+    private void toggleLanguage() {
+        savePrefs();
+        languagePt = !languagePt;
+        getSharedPreferences("fflag_injector", MODE_PRIVATE)
+                .edit().putBoolean("language_pt", languagePt).apply();
+        setPresetNames();
+        hideKeyboard();
+        buildUi();
+        loadPrefs();
+        refreshRobloxAndRoot();
     }
 
     private TextView textView(String text, float sizeSp, int color,
@@ -336,16 +354,29 @@ public class MainActivity extends Activity {
         header.setOrientation(LinearLayout.VERTICAL);
         header.setPadding(dp(2), 0, dp(2), 0);
 
-        TextView title = textView("FFLAG INJECTOR", 28f, TEXT, Typeface.BOLD, "sans-serif");
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = textView("FFLAG INJECTOR", 27f, TEXT, Typeface.BOLD, "sans-serif");
         title.setLetterSpacing(0.02f);
-        header.addView(title);
+        titleRow.addView(title, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        languageButton = textView(languagePt ? "PT" : "EN", 12f, ACCENT_SOFT,
+                Typeface.BOLD, "sans-serif-medium");
+        languageButton.setGravity(Gravity.CENTER);
+        languageButton.setBackgroundResource(R.drawable.bg_pill_outline);
+        languageButton.setPadding(dp(16), dp(9), dp(16), dp(9));
+        languageButton.setContentDescription(tx("Switch language", "Mudar idioma"));
+        languageButton.setOnClickListener(v -> toggleLanguage());
+        titleRow.addView(languageButton);
+        header.addView(titleRow);
 
         TextView subtitle = textView("FastFlags", 14f, ACCENT_SOFT,
                 Typeface.NORMAL, "sans-serif-medium");
         subtitle.setPadding(0, dp(4), 0, 0);
         header.addView(subtitle);
 
-        TextView tagline = textView("FastFlags para Roblox • root.", 13f,
+        TextView tagline = textView(tx("FastFlags for Roblox • root edition.", "FastFlags para Roblox • edição root."), 13f,
                 MUTED, Typeface.NORMAL, "sans-serif");
         tagline.setPadding(0, dp(7), 0, 0);
         header.addView(tagline);
@@ -364,7 +395,7 @@ public class MainActivity extends Activity {
         statusDot.setPadding(0, 0, dp(10), 0);
         statusCard.addView(statusDot);
 
-        status = textView("Verificando root e Roblox...", 12.5f, TEXT_SOFT,
+        status = textView(tx("Checking root and Roblox...", "Verificando root e Roblox..."), 12.5f, TEXT_SOFT,
                 Typeface.NORMAL, "sans-serif");
         status.setLineSpacing(dp(2), 1f);
         statusCard.addView(status, new LinearLayout.LayoutParams(
@@ -378,16 +409,17 @@ public class MainActivity extends Activity {
 
         // ===== Card: Dispositivo Roblox =====
         LinearLayout deviceCard = card();
-        deviceCard.addView(sectionTitle("Dispositivo Roblox"));
-        deviceCard.addView(desc("Detecta o Roblox instalado e o processo ativo."));
-        deviceCard.addView(fieldLabel("Pacote Roblox"));
+        deviceCard.addView(sectionTitle(tx("Roblox device", "Dispositivo Roblox")));
+        deviceCard.addView(desc(tx("Detect the installed Roblox package and active process.",
+                "Detecta o pacote Roblox instalado e o processo ativo.")));
+        deviceCard.addView(fieldLabel(tx("Roblox package", "Pacote Roblox")));
 
         pkgAdapter = spinnerAdapter(robloxPkgs);
         pkgSpinner = new Spinner(this);
         deviceCard.addView(spinnerBox(pkgSpinner, pkgAdapter), new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        Button detectBtn = pillButton("Detectar Roblox / root",
+        Button detectBtn = pillButton(tx("Detect Roblox / check root", "Detectar Roblox / verificar root"),
                 R.drawable.bg_pill_outline, TEXT, false, v -> refreshRobloxAndRoot());
         addFullButton(deviceCard, detectBtn, 14, 52);
         addCard(root, deviceCard);
@@ -398,22 +430,33 @@ public class MainActivity extends Activity {
         LinearLayout flagsHeader = new LinearLayout(this);
         flagsHeader.setOrientation(LinearLayout.HORIZONTAL);
         flagsHeader.setGravity(Gravity.CENTER_VERTICAL);
-        TextView flagsTitle = sectionTitle("FFlags Editor Pro");
+        TextView flagsTitle = sectionTitle(tx("FFlags Editor Pro", "Editor de FFlags"));
         flagsHeader.addView(flagsTitle, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         flagCountText = textView("0", 19f, MUTED, Typeface.NORMAL, "sans-serif-medium");
         flagsHeader.addView(flagCountText);
         flagsCard.addView(flagsHeader);
 
-        flagsCard.addView(desc("Toque no JSON para editar e arraste para rolar a tela. Importe arquivos, salve presets e escolha na lista."));
+        flagsCard.addView(desc(tx("Edit the JSON or import a file. Choose one of three optimization levels, or select a saved JSON preset below.",
+                "Edite o JSON ou importe um arquivo. Escolha um dos três níveis de otimização ou selecione um preset JSON salvo abaixo.")));
+
+        flagsCard.addView(fieldLabel(tx("Optimization level", "Nível de otimização")));
+        buildPresetOptions();
+        presetSpinner = new Spinner(this);
+        presetAdapter = spinnerAdapter(java.util.Arrays.asList(presetNames));
+        View presetBox = spinnerBox(presetSpinner, presetAdapter);
+        presetSpinner.setSelection(1, false);
+        flagsCard.addView(presetBox, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         LinearLayout presetLabelRow = new LinearLayout(this);
         presetLabelRow.setOrientation(LinearLayout.HORIZONTAL);
         presetLabelRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView presetLabel = fieldLabel("Preset rápido");
-        presetLabelRow.addView(presetLabel, new LinearLayout.LayoutParams(
+        TextView savedPresetLabel = fieldLabel(tx(
+                "Imported / saved JSON presets", "Presets JSON importados / salvos"));
+        presetLabelRow.addView(savedPresetLabel, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        deletePresetText = textView("Excluir preset", 11.5f,
+        deletePresetText = textView(tx("Delete preset", "Excluir preset"), 11.5f,
                 Color.parseColor("#F0A3AD"), Typeface.NORMAL, "sans-serif-medium");
         deletePresetText.setPadding(dp(8), dp(16), dp(2), dp(8));
         deletePresetText.setVisibility(View.GONE);
@@ -421,19 +464,18 @@ public class MainActivity extends Activity {
         presetLabelRow.addView(deletePresetText);
         flagsCard.addView(presetLabelRow);
 
-        buildPresetOptions();
-        presetSpinner = new Spinner(this);
-        presetAdapter = spinnerAdapter(presetOptionNames);
-        View presetBox = spinnerBox(presetSpinner, presetAdapter);
-        flagsCard.addView(presetBox, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        customPresetSpinner = new Spinner(this);
+        customPresetAdapter = spinnerAdapter(presetOptionNames);
+        flagsCard.addView(spinnerBox(customPresetSpinner, customPresetAdapter),
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         addButtonRow(flagsCard, 12, 50,
-                pillButton("Importar arquivo", R.drawable.bg_pill_outline, TEXT, false, v -> importJsonFile()),
-                pillButton("Salvar preset", R.drawable.bg_pill_outline, TEXT, false, v -> saveCurrentAsPreset())
+                pillButton(tx("Import file", "Importar arquivo"), R.drawable.bg_pill_outline, TEXT, false, v -> importJsonFile()),
+                pillButton(tx("Save JSON preset", "Salvar preset JSON"), R.drawable.bg_pill_outline, TEXT, false, v -> saveCurrentAsPreset())
         );
 
-        flagsCard.addView(fieldLabel("JSON das flags"));
+        flagsCard.addView(fieldLabel(tx("Flags JSON", "JSON das flags")));
 
         editor = new DragScrollEditText(this, mainScroll);
         editor.setTextColor(TEXT);
@@ -460,32 +502,34 @@ public class MainActivity extends Activity {
         metaRow.setOrientation(LinearLayout.HORIZONTAL);
         metaRow.setGravity(Gravity.CENTER_VERTICAL);
         metaRow.setPadding(0, dp(9), 0, 0);
-        TextView scrollHint = hint("↕ Toque para editar • arraste para rolar");
+        TextView scrollHint = hint(tx("↕ Tap to edit • drag to scroll", "↕ Toque para editar • arraste para rolar"));
         metaRow.addView(scrollHint, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        editorValidText = textView("JSON válido", 11f, SUCCESS,
+        editorValidText = textView(tx("Valid JSON", "JSON válido"), 11f, SUCCESS,
                 Typeface.NORMAL, "sans-serif-medium");
         editorValidText.setPadding(dp(8), 0, 0, 0);
         metaRow.addView(editorValidText);
         flagsCard.addView(metaRow);
 
         addButtonRow(flagsCard, 14, 50,
-                pillButton("Copiar JSON", R.drawable.bg_pill_outline, TEXT, false, v -> copyJson()),
-                pillButton("Colar JSON", R.drawable.bg_pill_outline, TEXT, false, v -> pasteJson())
+                pillButton(tx("Copy JSON", "Copiar JSON"), R.drawable.bg_pill_outline, TEXT, false, v -> copyJson()),
+                pillButton(tx("Paste JSON", "Colar JSON"), R.drawable.bg_pill_outline, TEXT, false, v -> pasteJson())
         );
 
-        Button applyBtn = pillButton("Aplicar + fechar Roblox",
+        Button applyBtn = pillButton(tx("Apply + close Roblox", "Aplicar + fechar Roblox"),
                 R.drawable.bg_pill_primary, Color.WHITE, true, v -> applyFlags());
         addFullButton(flagsCard, applyBtn, 12, 54);
         addCard(root, flagsCard);
 
-        // ===== Card: Arquivo e FPS =====
+        // ===== Card: Files and FPS =====
         LinearLayout fileCard = card();
-        fileCard.addView(sectionTitle("Arquivo e FPS"));
-        fileCard.addView(desc("Gerencia o ClientAppSettings.json e a prop de FPS."));
+        fileCard.addView(sectionTitle(tx("File and FPS", "Arquivo e FPS")));
+        fileCard.addView(desc(tx("Manage ClientAppSettings.json and the FPS system property.",
+                "Gerencia o ClientAppSettings.json e a propriedade de FPS.")));
 
         fpsPropCheck = new CheckBox(this);
-        fpsPropCheck.setText("Ativar prop de FPS (game_default_frame_rate.disabled)");
+        fpsPropCheck.setText(tx("Enable FPS property (game_default_frame_rate.disabled)",
+                "Ativar propriedade de FPS (game_default_frame_rate.disabled)"));
         fpsPropCheck.setTextColor(TEXT_SOFT);
         fpsPropCheck.setTextSize(13f);
         fpsPropCheck.setLineSpacing(dp(2), 1f);
@@ -503,13 +547,13 @@ public class MainActivity extends Activity {
         fileCard.addView(fpsPropCheck, cbLp);
 
         addButtonRow(fileCard, 12, 50,
-                pillButton("Ler flags", R.drawable.bg_pill_outline, TEXT, false, v -> readFlags()),
+                pillButton(tx("Read flags", "Ler flags"), R.drawable.bg_pill_outline, TEXT, false, v -> readFlags()),
                 pillButton("Backup", R.drawable.bg_pill_outline, TEXT, false, v -> backupFlags())
         );
 
         addButtonRow(fileCard, 10, 50,
-                pillButton("Restaurar", R.drawable.bg_pill_outline, TEXT, false, v -> restoreFlags()),
-                pillButton("Limpar", R.drawable.bg_pill_outline,
+                pillButton(tx("Restore", "Restaurar"), R.drawable.bg_pill_outline, TEXT, false, v -> restoreFlags()),
+                pillButton(tx("Clear", "Limpar"), R.drawable.bg_pill_outline,
                         Color.parseColor("#F0A3AD"), false, v -> confirmClear())
         );
         addCard(root, fileCard);
@@ -523,18 +567,18 @@ public class MainActivity extends Activity {
         TextView logTitle = sectionTitle("Log");
         logHeader.addView(logTitle, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView logTag = textView("tempo real", 11.5f, MUTED2,
+        TextView logTag = textView(tx("live", "tempo real"), 11.5f, MUTED2,
                 Typeface.NORMAL, "sans-serif");
         logHeader.addView(logTag);
         logCard.addView(logHeader);
-        logCard.addView(desc("Atividade recente do injector."));
+        logCard.addView(desc(tx("Recent injector activity.", "Atividade recente do injector.")));
 
         logScroll = new ScrollView(this);
         logScroll.setBackgroundResource(R.drawable.bg_log);
         logScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         logScroll.setClipToOutline(true);
 
-        logView = textView("Pronto.\n", 11f, Color.parseColor("#A7F3D0"),
+        logView = textView(tx("Ready.\n", "Pronto.\n"), 11f, Color.parseColor("#A7F3D0"),
                 Typeface.NORMAL, "monospace");
         logView.setLineSpacing(dp(2), 1f);
         logView.setPadding(dp(14), dp(14), dp(14), dp(14));
@@ -549,7 +593,8 @@ public class MainActivity extends Activity {
 
         // ===== Warning =====
         TextView foot = textView(
-                "Aviso: modificar FFlags é modificação de cliente e pode resultar em ban. Use conta alternativa.",
+                tx("Warning: changing FFlags modifies the client and may result in a ban. Use an alternate account.",
+                        "Aviso: modificar FFlags altera o cliente e pode resultar em ban. Use uma conta alternativa."),
                 11.5f, DANGER, Typeface.NORMAL, "sans-serif");
         foot.setLineSpacing(dp(2), 1f);
         foot.setBackgroundResource(R.drawable.bg_warning);
@@ -584,10 +629,10 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams atLp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         atLp.leftMargin = dp(12);
-        TextView applyTitle = textView("Aplicar e fechar Roblox", 15f, Color.WHITE,
+        TextView applyTitle = textView(tx("Apply and close Roblox", "Aplicar e fechar Roblox"), 15f, Color.WHITE,
                 Typeface.BOLD, "sans-serif");
         applyTexts.addView(applyTitle);
-        TextView applySub = textView("FFlag Injector • root", 11.5f,
+        TextView applySub = textView("FFlag Injector • Root", 11.5f,
                 Color.parseColor("#EDE9FE"), Typeface.NORMAL, "sans-serif");
         applySub.setPadding(0, dp(1), 0, 0);
         applyTexts.addView(applySub);
@@ -600,7 +645,7 @@ public class MainActivity extends Activity {
         dock.addView(applyBar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(68)));
 
-        dockStatus = textView("Carregando flags...", 11.5f, DOCK_SUB,
+        dockStatus = textView(tx("Loading flags...", "Carregando flags..."), 11.5f, DOCK_SUB,
                 Typeface.NORMAL, "sans-serif");
         dockStatus.setGravity(Gravity.CENTER);
         dockStatus.setPadding(0, dp(8), 0, dp(4));
@@ -616,7 +661,10 @@ public class MainActivity extends Activity {
                 R.drawable.ic_tab_system,
                 R.drawable.ic_tab_more
         };
-        String[] labels = new String[]{"Início", "Roblox", "Flags", "Arquivo", "Log"};
+        String[] labels = new String[]{
+                tx("Home", "Início"), tx("Roblox", "Roblox"), tx("Flags", "Flags"),
+                tx("Files", "Arquivo"), tx("Log", "Log")
+        };
         for (int i = 0; i < 5; i++) {
             final int idx = i;
             LinearLayout item = new LinearLayout(this);
@@ -666,6 +714,18 @@ public class MainActivity extends Activity {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
                 if (suppressPresetLoad) return;
+                applyBuiltinPreset(position);
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
+
+        customPresetSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (suppressPresetLoad) return;
                 onPresetSelected(position);
             }
 
@@ -686,10 +746,6 @@ public class MainActivity extends Activity {
             @Override
             public void afterTextChanged(Editable s) {
                 updateEditorMeta();
-                if (!settingText && presetSpinner != null
-                        && presetSpinner.getSelectedItemPosition() != 0) {
-                    presetSpinner.setSelection(0);
-                }
             }
         });
 
@@ -762,7 +818,7 @@ public class MainActivity extends Activity {
         SharedPreferences prefs = getSharedPreferences("fflag_injector", MODE_PRIVATE);
         String saved = prefs.getString("json", null);
         if (saved == null || saved.trim().isEmpty()) {
-            saved = presetFullPotencia();
+            saved = presetMediumOptimization();
         }
         settingText = true;
         editor.setText(saved);
@@ -788,7 +844,7 @@ public class MainActivity extends Activity {
             flagCount = 0;
             jsonValid = true;
             flagCountText.setText("0");
-            editorValidText.setText("Vazio → {}");
+            editorValidText.setText(tx("Empty → {}", "Vazio → {}"));
             editorValidText.setTextColor(MUTED);
             updateDockStatus();
             return;
@@ -804,13 +860,13 @@ public class MainActivity extends Activity {
             flagCount = n;
             jsonValid = true;
             flagCountText.setText(String.valueOf(n));
-            editorValidText.setText("JSON válido");
+            editorValidText.setText(tx("Valid JSON", "JSON válido"));
             editorValidText.setTextColor(SUCCESS);
         } catch (Exception e) {
             flagCount = 0;
             jsonValid = false;
             flagCountText.setText("—");
-            editorValidText.setText("JSON inválido");
+            editorValidText.setText(tx("Invalid JSON", "JSON inválido"));
             editorValidText.setTextColor(DANGER);
         }
         updateDockStatus();
@@ -819,14 +875,19 @@ public class MainActivity extends Activity {
     private void updateDockStatus() {
         if (dockStatus == null) return;
         if (!jsonValid) {
-            dockStatus.setText("JSON inválido • corrija para aplicar");
+            dockStatus.setText(tx("Invalid JSON • fix it before applying",
+                    "JSON inválido • corrija para aplicar"));
             dockStatus.setTextColor(DANGER);
             return;
         }
-        String flags = flagCount + (flagCount == 1 ? " flag pronta" : " flags prontas");
-        String rootTxt = !rootChecked ? "verificando root"
-                : (rootOk ? "root OK" : "root indisponível");
-        dockStatus.setText(flags + " • " + rootTxt);
+        String flags = flagCount + (flagCount == 1
+                ? tx(" flag ready", " flag pronta")
+                : tx(" flags ready", " flags prontas"));
+        String rootStatus = !rootChecked
+                ? tx("checking root", "verificando root")
+                : (rootOk ? tx("root OK", "root OK")
+                        : tx("root unavailable", "root indisponível"));
+        dockStatus.setText(flags + " • " + rootStatus);
         dockStatus.setTextColor(flagCount == 0 ? MUTED2 : DOCK_SUB);
     }
 
@@ -839,7 +900,7 @@ public class MainActivity extends Activity {
     }
 
     // =========================
-    // Presets (built-in + importados/salvos pelo usuário)
+    // Presets (built-in + imported/saved by the user)
     // =========================
 
     private void loadUserPresets() {
@@ -884,10 +945,8 @@ public class MainActivity extends Activity {
     private void buildPresetOptions() {
         presetOptionNames.clear();
         presetOptionJsons.clear();
-        for (int i = 0; i < presetNames.length; i++) {
-            presetOptionNames.add(presetNames[i]);
-            presetOptionJsons.add(presetJsons[i]);
-        }
+        presetOptionNames.add(tx("Select a saved preset", "Selecione um preset salvo"));
+        presetOptionJsons.add(null);
         for (String name : userPresetNames) {
             presetOptionNames.add(name);
             presetOptionJsons.add(userPresetJsons.get(name));
@@ -896,18 +955,34 @@ public class MainActivity extends Activity {
 
     private void rebuildPresetSpinner(String selectName) {
         buildPresetOptions();
-        if (presetAdapter != null) presetAdapter.notifyDataSetChanged();
+        if (customPresetAdapter != null) customPresetAdapter.notifyDataSetChanged();
         int idx = 0;
         if (selectName != null) {
             int found = presetOptionNames.indexOf(selectName);
             if (found >= 0) idx = found;
         }
-        if (presetSpinner != null) {
+        if (customPresetSpinner != null) {
             suppressPresetLoad = true;
-            presetSpinner.setSelection(idx);
+            customPresetSpinner.setSelection(idx);
             suppressPresetLoad = false;
         }
         onPresetSelected(idx);
+    }
+
+    private void applyBuiltinPreset(int position) {
+        if (position < 0 || position >= presetJsons.length || editor == null) return;
+        String json = presetJsons[position];
+        if (json != null && !editor.getText().toString().equals(json)) {
+            settingText = true;
+            editor.setText(json);
+            settingText = false;
+        }
+        if (customPresetSpinner != null) {
+            suppressPresetLoad = true;
+            customPresetSpinner.setSelection(0);
+            suppressPresetLoad = false;
+        }
+        updateDeletePresetVisibility(0);
     }
 
     private void onPresetSelected(int position) {
@@ -928,8 +1003,7 @@ public class MainActivity extends Activity {
     }
 
     private void updateDeletePresetVisibility(int position) {
-        boolean custom = position >= presetNames.length
-                && position < presetOptionJsons.size();
+        boolean custom = position > 0 && position < presetOptionJsons.size();
         selectedCustomPresetName = custom ? presetOptionNames.get(position) : null;
         if (deletePresetText != null) {
             deletePresetText.setVisibility(custom ? View.VISIBLE : View.GONE);
@@ -964,19 +1038,20 @@ public class MainActivity extends Activity {
     private void saveCurrentAsPreset() {
         final String raw = editor.getText().toString().trim();
         if (raw.isEmpty()) {
-            toast("JSON vazio. Digite ou cole o JSON primeiro.");
+            toast(tx("JSON is empty. Type or paste JSON first.",
+                    "JSON vazio. Digite ou cole o JSON primeiro."));
             return;
         }
         final String normalized;
         try {
             normalized = new JSONObject(raw).toString(2);
         } catch (Exception e) {
-            toast("JSON inválido: " + e.getMessage());
+            toast(tx("Invalid JSON: ", "JSON inválido: ") + e.getMessage());
             return;
         }
 
         final EditText input = new EditText(this);
-        input.setHint("Ex.: Meu preset de FPS");
+        input.setHint(tx("e.g. My FPS preset", "Ex.: Meu preset de FPS"));
         input.setHintTextColor(MUTED2);
         input.setTextColor(TEXT);
         input.setTextSize(14f);
@@ -990,18 +1065,19 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         new AlertDialog.Builder(this, R.style.PurpleDialog)
-                .setTitle("Salvar preset")
-                .setMessage("Este JSON ficará salvo na lista de presets para você selecionar depois.")
+                .setTitle(tx("Save preset", "Salvar preset"))
+                .setMessage(tx("This JSON will be saved so you can select it later.",
+                        "Este JSON ficará salvo na lista de presets para você selecionar depois."))
                 .setView(wrap)
-                .setPositiveButton("Salvar", (dialog, which) -> {
+                .setPositiveButton(tx("Save", "Salvar"), (dialog, which) -> {
                     String name = input.getText().toString().trim();
-                    if (name.isEmpty()) name = "Meu preset";
+                    if (name.isEmpty()) name = tx("My preset", "Meu preset");
                     name = uniquePresetName(name);
                     saveUserPreset(name, normalized);
                     rebuildPresetSpinner(name);
-                    toast("Preset salvo: " + name);
+                    toast(tx("Preset saved: ", "Preset salvo: ") + name);
                 })
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(tx("Cancel", "Cancelar"), null)
                 .show();
     }
 
@@ -1009,17 +1085,18 @@ public class MainActivity extends Activity {
         final String name = selectedCustomPresetName;
         if (name == null) return;
         new AlertDialog.Builder(this, R.style.PurpleDialog)
-                .setTitle("Excluir preset?")
-                .setMessage("\"" + name + "\" será removido da lista de presets.")
-                .setPositiveButton("Excluir", (dialog, which) -> {
+                .setTitle(tx("Delete preset?", "Excluir preset?"))
+                .setMessage(tx("\"" + name + "\" will be removed from saved presets.",
+                        "\"" + name + "\" será removido da lista de presets."))
+                .setPositiveButton(tx("Delete", "Excluir"), (dialog, which) -> {
                     userPresetNames.remove(name);
                     userPresetJsons.remove(name);
                     persistUserPresets();
                     selectedCustomPresetName = null;
                     rebuildPresetSpinner(null);
-                    toast("Preset excluído.");
+                    toast(tx("Preset deleted.", "Preset excluído."));
                 })
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(tx("Cancel", "Cancelar"), null)
                 .show();
     }
 
@@ -1033,7 +1110,7 @@ public class MainActivity extends Activity {
         try {
             startActivityForResult(intent, REQUEST_IMPORT_JSON);
         } catch (Exception e) {
-            toast("Nenhum gerenciador de arquivos encontrado.");
+            toast(tx("No file manager found.", "Nenhum gerenciador de arquivos encontrado."));
         }
     }
 
@@ -1066,14 +1143,14 @@ public class MainActivity extends Activity {
     private void handleImportUri(final Uri uri) {
         new Thread(() -> {
             try (InputStream is = getContentResolver().openInputStream(uri)) {
-                if (is == null) throw new IOException("arquivo vazio");
+                if (is == null) throw new IOException("empty file");
                 ByteArrayOutputStream out = new ByteArrayOutputStream();
                 byte[] buf = new byte[8192];
                 int n;
                 int total = 0;
                 while ((n = is.read(buf)) != -1) {
                     total += n;
-                    if (total > MAX_IMPORT_BYTES) throw new IOException("arquivo muito grande");
+                    if (total > MAX_IMPORT_BYTES) throw new IOException("file too large");
                     out.write(buf, 0, n);
                 }
                 String text = new String(out.toByteArray(), StandardCharsets.UTF_8).trim();
@@ -1081,23 +1158,24 @@ public class MainActivity extends Activity {
                 final String pretty = new JSONObject(text).toString(2);
 
                 String name = queryDisplayName(uri);
-                if (name == null || name.trim().isEmpty()) name = "Importado";
+                if (name == null || name.trim().isEmpty()) name = tx("Imported", "Importado");
                 name = name.trim();
                 if (name.toLowerCase(Locale.ROOT).endsWith(".json")) {
                     name = name.substring(0, name.length() - 5).trim();
                 }
-                if (name.isEmpty()) name = "Importado";
+                if (name.isEmpty()) name = tx("Imported", "Importado");
                 final String baseName = name;
 
                 runOnUiThread(() -> {
                     String unique = uniquePresetName(baseName);
                     saveUserPreset(unique, pretty);
                     rebuildPresetSpinner(unique);
-                    appendLog("=== Importar preset ===\n" + unique + "\n\n");
-                    toast("Preset importado: " + unique);
+                    appendLog("=== " + tx("Import preset", "Importar preset") + " ===\n" + unique + "\n\n");
+                    toast(tx("Preset imported: ", "Preset importado: ") + unique);
                 });
             } catch (Exception e) {
-                toast("Arquivo não contém um JSON válido.");
+                toast(tx("The file does not contain valid JSON.",
+                        "O arquivo não contém um JSON válido."));
             }
         }).start();
     }
@@ -1133,164 +1211,40 @@ public class MainActivity extends Activity {
         }
     }
 
-    private String presetFps() {
-        return jsonOf(
-                "DFIntTaskSchedulerTargetFps", 120,
-                "FFlagTaskSchedulerLimitTargetFpsTo2402", false,
-                "FFlagTaskSchedulerLimitTargetFpsTo3000", false,
-                "FFlagGameBasicSettingsFramerateCap5", false,
-                "DFIntGraphicsQualityMaxFpsTarget", 0,
-                "FFlagDisablePostFx", true,
-                "FIntRenderShadowIntensity", 0,
-                "FFlagDebugForceDisableShadows", true,
-                "FFlagDisableLightingGlobalShadows", true,
-                "FFlagRenderInitShadowmaps", false,
-                "DFFlagDebugPauseVoxelizer", true,
-                "DFFlagDebugSkipMeshVoxelizer", true,
-                "FIntFRMMaxGrassDistance", 0,
-                "FIntFRMMinGrassDistance", 0,
-                "FIntGrassMovementReducedMotionFactor", 0,
-                "FIntDebugForceMSAASamples", 0,
-                "DFFlagTextureQualityOverrideEnabled", true,
-                "DFIntTextureQualityOverride", 1,
-                "DFIntCSGLevelOfDetailSwitchingDistance", 100,
-                "DFIntCSGLevelOfDetailSwitchingDistanceL12", 75,
-                "DFIntCSGLevelOfDetailSwitchingDistanceL23", 100,
-                "DFIntCSGLevelOfDetailSwitchingDistanceL34", 150,
-                "DFIntDebugFRMQualityLevelOverride", 1
-        );
-    }
-
-    private String presetPing() {
-        return jsonOf(
-                "DFIntRakNetMtuValue1InBytes", 1200,
-                "DFIntInterpolationFrameVelocityThresholdMillionth", 1,
-                "DFIntS2PhysicsSenderRate", 60,
-                "DFIntPhysicsSenderMaxBandwidthBps", 75000,
-                "FIntMaxTimestepMultiplierAcceleration", 7
-        );
-    }
-
-    private String presetLowEnd() {
+    private String presetLowOptimization() {
         return jsonOf(
                 "DFIntTaskSchedulerTargetFps", 60,
-                "FFlagEnableAndroidVsync", false,
-                "FFlagTaskSchedulerLimitTargetFpsTo2402", false,
-                "FFlagTaskSchedulerLimitTargetFpsTo3000", false,
-                "FFlagGameBasicSettingsFramerateCap5", false,
-                "DFIntGraphicsQualityMaxFpsTarget", 0,
-                "FFlagDisablePostFx", true,
-                "FIntRenderShadowIntensity", 0,
-                "FFlagDebugForceDisableShadows", true,
-                "FFlagDisableLightingGlobalShadows", true,
-                "FFlagRenderInitShadowmaps", false,
-                "DFFlagDebugPauseVoxelizer", true,
-                "DFFlagDebugSkipMeshVoxelizer", true,
-                "FIntFRMMaxGrassDistance", 0,
-                "FIntFRMMinGrassDistance", 0,
-                "FIntGrassMovementReducedMotionFactor", 0,
-                "FIntDebugForceMSAASamples", 0,
-                "DFFlagTextureQualityOverrideEnabled", true,
-                "DFIntTextureQualityOverride", 0,
-                "DFIntCSGLevelOfDetailSwitchingDistance", 0,
-                "DFIntCSGLevelOfDetailSwitchingDistanceL12", 0,
-                "DFIntCSGLevelOfDetailSwitchingDistanceL23", 0,
-                "DFIntCSGLevelOfDetailSwitchingDistanceL34", 0,
-                "DFIntDebugFRMQualityLevelOverride", 1
+                "DFFlagReduceCPUWhenBG", true,
+                "FFlagPreloadAllFonts", true
         );
     }
 
-    private String presetCompleto() {
-        return merge(presetFps(), presetPing());
+    private String presetMediumOptimization() {
+        return jsonOf(
+                "DFIntTaskSchedulerTargetFps", 90,
+                "DFFlagReduceCPUWhenBG", true,
+                "FFlagPreloadAllFonts", true,
+                "FFlagFastGPULightCulling3", true,
+                "DFIntS2PhysicsSenderRate", 60,
+                "DFIntRakNetMtuValue1InBytes", 1200
+        );
     }
 
-    private String presetFullPotencia() {
+    private String presetHighOptimization() {
         return jsonOf(
-                // FPS / scheduler
-                "DFIntTaskSchedulerTargetFps", 240,
-                "FFlagTaskSchedulerLimitTargetFpsTo2402", false,
-                "FFlagTaskSchedulerLimitTargetFpsTo3000", false,
-                "FFlagGameBasicSettingsFramerateCap5", false,
-                "DFIntGraphicsQualityMaxFpsTarget", 0,
-                "FFlagEnableAndroidVsync", false,
+                "DFIntTaskSchedulerTargetFps", 120,
                 "DFFlagReduceCPUWhenBG", true,
-                // Performance sem travar a qualidade gráfica
-                "FFlagFixGraphicsQuality", true,
-                "FFlagCommitToGraphicsQualityFix", true,
-                "FFlagFastGPULightCulling3", true,
                 "FFlagPreloadAllFonts", true,
-                "DFFlagDebugPauseVoxelizer", true,
-                "DFFlagDebugSkipMeshVoxelizer", true,
-                // Paralelismo / replicação / compressão
-                "FIntSimWorldTaskQueueParallelTasks", 12,
-                "FIntSmoothClusterTaskQueueMaxParallelTasks", 12,
-                "DFIntMegaReplicatorNumParallelTasks", 6,
-                "DFIntReplicationDataCacheNumParallelTasks", 6,
-                "DFIntInterpolationNumParallelTasks", 6,
-                "DFIntMegaReplicatorNetworkQualityProcessorUnit", 10,
-                "DFIntBufferCompressionLevel", 0,
-                "DFIntClusterCompressionLevel", 0,
-                "DFIntJoinDataCompressionLevel", 0,
-                "DFFlagNetworkSchemaImprovements", true,
-                "DFFlagGameNetFixReplicationSkipBug", true,
-                "DFFlagClampIncomingReplicationLag", true,
-                "DFIntIncomingReplicationLagBudgetMs", 0,
-                "DFIntReplicationSmoothingWindowMs", 0,
-                "DFIntInputReplicationDelay", 0,
-                "DFIntInputLagReduction", 1,
-                "DFIntLatencyBufferSize", 32,
-                "DFIntClientPacketMaxDelayMs", 1,
-                "DFIntClientPacketMaxFrameMicroseconds", 500,
-                "DFIntClientPacketHealthyAllocationPercent", 20,
-                "DFIntClientPacketExcessMicroseconds", 1000,
-                "DFIntClientTickRate", 300,
-                "DFIntServerTickRate", 60,
-                "DFIntServerPhysicsUpdateRate", 60,
-                // Envio de física / banda
-                "DFIntS2PhysicsSenderRate", 100,
-                "DFIntPhysicsSenderMaxBandwidthBps", 150000,
-                "DFFlagPhysicsSenderUseAdaptiveBandwidth", true,
-                "DFIntDataSenderMaxBandwidthBps", 1000000,
-                "DFIntDataSenderMaxJoinBandwidthBps", 1000000,
-                "DFIntDataSenderRate", 20000,
-                "DFIntCodecMaxOutgoingFrames", 10000,
-                "DFIntCodecMaxIncomingPackets", 100,
-                "DFIntWaitOnRecvFromLoopEndedMS", 10,
-                "DFIntWaitOnUpdateNetworkLoopEndedMS", 100,
-                // RakNet / MTU / retransmissão
-                "DFIntConnectionMTUSize", 1200,
-                "DFIntRakNetMtuValue1InBytes", 1280,
-                "DFIntRakNetMtuValue2InBytes", 1240,
-                "DFIntRakNetMtuValue3InBytes", 1200,
-                "DFIntRakNetLoopMs", 1,
-                "DFIntRakNetNakResendDelayMs", 10,
-                "DFIntRakNetNakResendDelayMsMax", 100,
+                "FFlagFastGPULightCulling3", true,
+                "FIntSimWorldTaskQueueParallelTasks", 6,
+                "FIntSmoothClusterTaskQueueMaxParallelTasks", 6,
+                "DFIntMegaReplicatorNumParallelTasks", 4,
+                "DFIntReplicationDataCacheNumParallelTasks", 4,
+                "DFIntS2PhysicsSenderRate", 60,
+                "DFIntPhysicsSenderMaxBandwidthBps", 75000,
+                "DFIntRakNetMtuValue1InBytes", 1200,
                 "DFIntRakNetNakResendDelayRttPercent", 50,
-                "DFIntRakNetResendRttMultiple", 1,
-                "FIntRakNetResendBufferArrayLength", 128,
-                "DFIntRaknetBandwidthPingSendEveryXSeconds", 1,
-                "DFIntOptimizePingThreshold", 50,
-                "FFlagOptimizeNetwork", true,
-                "FFlagOptimizeNetworkRouting", true,
-                "FFlagOptimizeNetworkTransport", true,
-                "FFlagOptimizeServerTickRate", true,
-                "DFIntPlayerNetworkUpdateQueueSize", 20,
-                "DFIntPlayerNetworkUpdateRate", 60,
-                "DFIntNetworkPrediction", 120,
-                "DFIntNetworkLatencyTolerance", 1,
-                // Interpolação / timestep
-                "DFIntInterpolationFramePositionThresholdMillionth", 1,
-                "DFIntInterpolationFrameRotVelocityThresholdMillionth", 1,
-                "DFIntInterpolationFrameVelocityThresholdMillionth", 1,
-                "DFIntInterpolationNumMechanismsPerTask", 1,
-                "DFIntInterpolationNumMechanismsBatchSize", 1,
-                "DFIntInterpolationMinAssemblyCount", 1,
-                "DFIntMaxInterpolationRecursionsBeforeCheck", 1,
-                "FIntInterpolationMaxDelayMSec", 75,
-                "FIntInterpolationAwareTargetTimeLerpHundredth", 100,
-                "DFIntNumFramesAllowedToBeAboveError", 1,
-                "DFIntNumFramesToKeepAfterInterpolation", 1,
-                "FIntMaxTimestepMultiplierAcceleration", 7
+                "DFFlagRakNetUseSlidingWindow4", true
         );
     }
 
@@ -1317,7 +1271,7 @@ public class MainActivity extends Activity {
             String all = (out + "\n" + err).trim();
             return all;
         } catch (Exception e) {
-            return "ERRO: " + e;
+            return tx("ERROR: ", "ERRO: ") + e;
         }
     }
 
@@ -1333,7 +1287,7 @@ public class MainActivity extends Activity {
             p.waitFor();
             return (out + "\n" + err).trim();
         } catch (Exception e) {
-            return "ERRO: " + e;
+            return tx("ERROR: ", "ERRO: ") + e;
         }
     }
 
@@ -1386,15 +1340,19 @@ public class MainActivity extends Activity {
                 if (idx >= 0) pkgSpinner.setSelection(idx);
 
                 String pkgText = String.join(", ", pkgs);
-                status.setText("Root: " + (ready ? "OK (uid=0)" : "NEGADO/INDISPONÍVEL")
-                        + "\nRoblox: " + pkgText);
+                status.setText(tx("Root: " + (ready ? "OK (uid=0)" : "unavailable")
+                                + "\nRoblox: " + pkgText,
+                        "Root: " + (ready ? "OK (uid=0)" : "indisponível")
+                                + "\nRoblox: " + pkgText));
                 status.setTextColor(ready ? TEXT_SOFT : DANGER);
                 updateDockStatus();
 
-                appendLog("=== Detecção ===\n");
-                appendLog("id: " + id + "\n");
-                appendLog("pacotes: " + pkgText + "\n");
-                appendLog("processos:\n" + (procs.isEmpty() ? "(nenhum)" : procs) + "\n\n");
+                appendLog("=== " + tx("Detection", "Detecção") + " ===\n");
+                appendLog(tx("Root check: ", "Verificação root: ") + (ready ? "OK" : tx("unavailable", "indisponível")) + "\n");
+                appendLog(tx("id: ", "id: ") + id + "\n");
+                appendLog(tx("packages: ", "pacotes: ") + pkgText + "\n");
+                appendLog(tx("processes:\n", "processos:\n")
+                        + (procs.isEmpty() ? tx("(none)", "(nenhum)") : procs) + "\n\n");
             });
         }).start();
     }
@@ -1417,7 +1375,7 @@ public class MainActivity extends Activity {
         try {
             new JSONObject(json);
         } catch (Exception e) {
-            toast("JSON inválido: " + e.getMessage());
+            toast(tx("Invalid JSON: ", "JSON inválido: ") + e.getMessage());
             return;
         }
 
@@ -1449,12 +1407,12 @@ public class MainActivity extends Activity {
             String propNow = runSu("getprop " + FPS_PROP);
 
             runOnUiThread(() -> {
-                appendLog("=== Aplicar ===\n");
-                appendLog("pacote: " + pkg + "\n");
+                appendLog("=== " + tx("Apply", "Aplicar") + " ===\n");
+                appendLog(tx("package: ", "pacote: ") + pkg + "\n");
                 appendLog(sb.toString());
-                appendLog("prop agora: " + propNow.trim() + "\n");
-                appendLog("arquivo agora:\n" + verify + "\n\n");
-                toast("Flags aplicadas. Roblox fechado.");
+                appendLog(tx("current property: ", "prop agora: ") + propNow.trim() + "\n");
+                appendLog(tx("current file:\n", "arquivo agora:\n") + verify + "\n\n");
+                toast(tx("Flags applied. Roblox closed.", "Flags aplicadas. Roblox fechado."));
             });
         }).start();
     }
@@ -1466,7 +1424,7 @@ public class MainActivity extends Activity {
             String procs = runSu("ps -A 2>/dev/null | grep -i roblox");
 
             runOnUiThread(() -> {
-                if (!out.isEmpty() && !out.startsWith("ERRO")) {
+                if (!out.isEmpty() && !out.startsWith("ERROR") && !out.startsWith("ERRO")) {
                     String pretty;
                     try {
                         pretty = new JSONObject(out).toString(2);
@@ -1476,12 +1434,13 @@ public class MainActivity extends Activity {
                     settingText = true;
                     editor.setText(pretty);
                     settingText = false;
-                    presetSpinner.setSelection(0);
                 }
-                appendLog("=== Ler flags ===\n");
-                appendLog("arquivo:\n" + (out.isEmpty() ? "(vazio/inexistente)" : out) + "\n");
-                appendLog("prop: " + prop.trim() + "\n");
-                appendLog("processos:\n" + (procs.isEmpty() ? "(nenhum)" : procs) + "\n\n");
+                appendLog("=== " + tx("Read flags", "Ler flags") + " ===\n");
+                appendLog(tx("file:\n", "arquivo:\n")
+                        + (out.isEmpty() ? tx("(empty/not found)", "(vazio/inexistente)") : out) + "\n");
+                appendLog(tx("property: ", "prop: ") + prop.trim() + "\n");
+                appendLog(tx("processes:\n", "processos:\n")
+                        + (procs.isEmpty() ? tx("(none)", "(nenhum)") : procs) + "\n\n");
             });
         }).start();
     }
@@ -1489,10 +1448,11 @@ public class MainActivity extends Activity {
     private void backupFlags() {
         new Thread(() -> {
             String out = runSu("if [ -f " + FLAGS_PATH + " ]; then cp -f " + FLAGS_PATH
-                    + " " + BACKUP_PATH + " && echo backup_ok; else echo sem_arquivo; fi");
+                    + " " + BACKUP_PATH + " && echo backup_ok; else echo no_file; fi");
             runOnUiThread(() -> {
-                appendLog("=== Backup ===\n" + out + "\n\n");
-                toast(out.contains("backup_ok") ? "Backup salvo." : "Nada para backup.");
+                appendLog("=== " + tx("Backup", "Backup") + " ===\n" + out + "\n\n");
+                toast(out.contains("backup_ok") ? tx("Backup saved.", "Backup salvo.")
+                        : tx("Nothing to back up.", "Nada para backup."));
             });
         }).start();
     }
@@ -1504,12 +1464,12 @@ public class MainActivity extends Activity {
                     + " " + FLAGS_PATH + " && chmod 0644 " + FLAGS_PATH
                     + " && am force-stop " + pkg + " && echo restore_ok; else echo sem_backup; fi");
             runOnUiThread(() -> {
-                appendLog("=== Restaurar ===\n" + out + "\n\n");
+                appendLog("=== " + tx("Restore", "Restaurar") + " ===\n" + out + "\n\n");
                 if (out.contains("restore_ok")) {
                     readFlags();
-                    toast("Backup restaurado. Roblox fechado.");
+                    toast(tx("Backup restored. Roblox closed.", "Backup restaurado. Roblox fechado."));
                 } else {
-                    toast("Nenhum backup encontrado.");
+                    toast(tx("No backup found.", "Nenhum backup encontrado."));
                 }
             });
         }).start();
@@ -1517,10 +1477,11 @@ public class MainActivity extends Activity {
 
     private void confirmClear() {
         new AlertDialog.Builder(this, R.style.PurpleDialog)
-                .setTitle("Limpar flags?")
-                .setMessage("Remove " + FLAGS_PATH + ", desativa a prop de FPS e fecha o Roblox.")
-                .setPositiveButton("Limpar", (dialog, which) -> clearFlags())
-                .setNegativeButton("Cancelar", null)
+                .setTitle(tx("Clear flags?", "Limpar flags?"))
+                .setMessage(tx("Remove " + FLAGS_PATH + ", disables the FPS property, and closes Roblox.",
+                        "Remove " + FLAGS_PATH + ", desativa a propriedade de FPS e fecha o Roblox."))
+                .setPositiveButton(tx("Clear", "Limpar"), (dialog, which) -> clearFlags())
+                .setNegativeButton(tx("Cancel", "Cancelar"), null)
                 .show();
     }
 
@@ -1533,9 +1494,8 @@ public class MainActivity extends Activity {
                 settingText = true;
                 editor.setText("{}");
                 settingText = false;
-                presetSpinner.setSelection(0);
-                appendLog("=== Limpar ===\n" + out + "\n\n");
-                toast("Flags removidas. Roblox fechado.");
+                appendLog("=== " + tx("Clear", "Limpar") + " ===\n" + out + "\n\n");
+                toast(tx("Flags removed. Roblox closed.", "Flags removidas. Roblox fechado."));
             });
         }).start();
     }
@@ -1544,26 +1504,25 @@ public class MainActivity extends Activity {
         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
         if (cm == null) return;
         cm.setPrimaryClip(ClipData.newPlainText("fflags", editor.getText().toString()));
-        toast("JSON copiado.");
+        toast(tx("JSON copied.", "JSON copiado."));
     }
 
     private void pasteJson() {
         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
         if (cm == null || !cm.hasPrimaryClip() || cm.getPrimaryClip() == null
                 || cm.getPrimaryClip().getItemCount() == 0) {
-            toast("Clipboard vazio.");
+            toast(tx("Clipboard is empty.", "Clipboard vazio."));
             return;
         }
         CharSequence text = cm.getPrimaryClip().getItemAt(0).coerceToText(this);
         if (text == null) {
-            toast("Clipboard vazio.");
+            toast(tx("Clipboard is empty.", "Clipboard vazio."));
             return;
         }
         settingText = true;
         editor.setText(text.toString());
         settingText = false;
-        presetSpinner.setSelection(0);
-        toast("JSON colado.");
+        toast(tx("JSON pasted.", "JSON colado."));
     }
 
     private void toast(final String msg) {
@@ -1577,7 +1536,6 @@ public class MainActivity extends Activity {
             refreshRobloxAndRoot();
         }
     }
-
 
     /**
      * EditText que permite tocar para editar, mas quando o dedo arrasta na vertical

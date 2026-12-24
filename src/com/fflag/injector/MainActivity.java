@@ -65,24 +65,26 @@ public class MainActivity extends Activity {
     private static final int REQUEST_IMPORT_JSON = 1001;
     private static final int MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 
-    private static final int BG = Color.parseColor("#0D0C11");
-    private static final int CARD = Color.parseColor("#19181E");
-    private static final int TEXT = Color.parseColor("#F2F1F5");
-    private static final int TEXT_SOFT = Color.parseColor("#D4D2DC");
-    private static final int MUTED = Color.parseColor("#A4A2AF");
-    private static final int MUTED2 = Color.parseColor("#85828F");
-    private static final int ACCENT = Color.parseColor("#9B7BFF");
-    private static final int ACCENT_SOFT = Color.parseColor("#C4B5FD");
-    private static final int SUCCESS = Color.parseColor("#86EFAC");
-    private static final int DANGER = Color.parseColor("#FCA5A5");
-    private static final int NAV_IDLE = Color.parseColor("#8E8C99");
-    private static final int DOCK_SUB = Color.parseColor("#9A97A8");
+    private static final int BG = Color.parseColor("#0B0A10");
+    private static final int CARD = Color.parseColor("#15141C");
+    private static final int TEXT = Color.parseColor("#F4F2FA");
+    private static final int TEXT_SOFT = Color.parseColor("#DCD8EA");
+    private static final int MUTED = Color.parseColor("#B3AFC4");
+    private static final int MUTED2 = Color.parseColor("#9793AB");
+    private static final int ACCENT = Color.parseColor("#A48BFF");
+    private static final int ACCENT_SOFT = Color.parseColor("#CDBFFF");
+    private static final int ON_ACCENT = Color.parseColor("#1A1033");
+    private static final int SUCCESS = Color.parseColor("#7EE2A8");
+    private static final int DANGER = Color.parseColor("#FFA8B2");
+    private static final int NAV_IDLE = Color.parseColor("#8E8B9F");
+    private static final int DOCK_SUB = Color.parseColor("#2B1E52");
+    private static final int DOCK_INVALID = Color.parseColor("#3F0A1B");
 
     private EditText editor;
     private ScrollView mainScroll;
     private ScrollView logScroll;
     private TextView status;
-    private TextView statusDot;
+    private View statusDot;
     private TextView logView;
     private TextView flagCountText;
     private TextView editorValidText;
@@ -181,6 +183,14 @@ public class MainActivity extends Activity {
         return tv;
     }
 
+    private ImageView iconView(int resId, int tint) {
+        ImageView iv = new ImageView(this);
+        iv.setImageResource(resId);
+        iv.setColorFilter(tint);
+        iv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return iv;
+    }
+
     private LinearLayout card() {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
@@ -199,6 +209,7 @@ public class MainActivity extends Activity {
 
     private TextView sectionTitle(String text) {
         TextView title = textView(text, 20f, TEXT, Typeface.BOLD, "sans-serif");
+        title.setLetterSpacing(-0.01f);
         title.setGravity(Gravity.CENTER);
         title.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
         return title;
@@ -206,21 +217,20 @@ public class MainActivity extends Activity {
 
     private TextView desc(String text) {
         TextView tv = textView(text, 13f, MUTED, Typeface.NORMAL, "sans-serif");
-        tv.setLineSpacing(dp(2), 1f);
-        tv.setPadding(0, dp(7), 0, 0);
+        tv.setLineSpacing(dp(3), 1f);
+        tv.setPadding(0, dp(6), 0, 0);
         return tv;
     }
 
     private TextView fieldLabel(String text) {
-        TextView tv = textView(text, 11f, MUTED2, Typeface.NORMAL, "sans-serif-medium");
-        tv.setAllCaps(true);
-        tv.setLetterSpacing(0.1f);
-        tv.setPadding(dp(2), dp(14), 0, dp(8));
+        TextView tv = textView(text, 12f, MUTED, Typeface.NORMAL, "sans-serif-medium");
+        tv.setLetterSpacing(0.01f);
+        tv.setPadding(dp(2), dp(16), 0, dp(8));
         return tv;
     }
 
     private TextView hint(String text) {
-        TextView tv = textView(text, 11.5f, MUTED2, Typeface.NORMAL, "sans-serif");
+        TextView tv = textView(text, 11.5f, MUTED, Typeface.NORMAL, "sans-serif");
         tv.setLineSpacing(dp(1), 1f);
         return tv;
     }
@@ -279,8 +289,9 @@ public class MainActivity extends Activity {
                 v.setTextColor(TEXT);
                 v.setTextSize(14f);
                 v.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-                v.setPadding(dp(16), dp(12), dp(16), dp(12));
+                v.setPadding(dp(16), dp(12), dp(48), dp(12));
                 v.setSingleLine(true);
+                v.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 v.setGravity(Gravity.CENTER_VERTICAL);
                 return v;
             }
@@ -301,7 +312,8 @@ public class MainActivity extends Activity {
 
     private FrameLayout spinnerBox(Spinner sp, ArrayAdapter<String> adapter) {
         FrameLayout box = new FrameLayout(this);
-        box.setBackgroundResource(R.drawable.bg_search);
+        box.setBackgroundResource(R.drawable.bg_input);
+        box.setClickable(true);
 
         sp.setAdapter(adapter);
         sp.setPopupBackgroundResource(R.drawable.bg_menu);
@@ -309,17 +321,11 @@ public class MainActivity extends Activity {
         sp.setPadding(0, 0, 0, 0);
         sp.setDropDownVerticalOffset(dp(4));
         FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(54));
-        slp.gravity = Gravity.CENTER_VERTICAL;
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
         box.addView(sp, slp);
 
-        TextView arrow = new TextView(this);
-        arrow.setText("▾");
-        arrow.setTextColor(ACCENT_SOFT);
-        arrow.setTextSize(16f);
-        arrow.setGravity(Gravity.CENTER);
-        arrow.setOnClickListener(v -> sp.performClick());
-        FrameLayout.LayoutParams alp = new FrameLayout.LayoutParams(dp(42), dp(54));
+        ImageView arrow = iconView(R.drawable.ic_chevron_down, ACCENT_SOFT);
+        FrameLayout.LayoutParams alp = new FrameLayout.LayoutParams(dp(48), dp(52));
         alp.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
         box.addView(arrow, alp);
 
@@ -349,41 +355,50 @@ public class MainActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(18), dp(24), dp(18), dp(20));
+        root.setPadding(dp(18), dp(20), dp(18), dp(20));
         mainScroll.addView(root, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // ===== Header =====
         LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.VERTICAL);
-        header.setPadding(dp(2), 0, dp(2), 0);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
 
-        LinearLayout titleRow = new LinearLayout(this);
-        titleRow.setOrientation(LinearLayout.HORIZONTAL);
-        titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = textView("FFLAG INJECTOR", 27f, TEXT, Typeface.BOLD, "sans-serif");
-        title.setLetterSpacing(0.02f);
-        titleRow.addView(title, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        languageButton = textView(languagePt ? "PT" : "EN", 12f, ACCENT_SOFT,
+        FrameLayout brandMark = new FrameLayout(this);
+        brandMark.setBackgroundResource(R.drawable.bg_logo);
+        ImageView brandIcon = iconView(R.drawable.ic_bolt, ON_ACCENT);
+        brandMark.addView(brandIcon, new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER));
+        header.addView(brandMark, new LinearLayout.LayoutParams(dp(44), dp(44)));
+
+        LinearLayout heading = new LinearLayout(this);
+        heading.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams headingLp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        headingLp.leftMargin = dp(12);
+        TextView title = textView("FFlag Injector", 21f, TEXT, Typeface.BOLD, "sans-serif");
+        title.setLetterSpacing(-0.01f);
+        heading.addView(title);
+        TextView tagline = textView(tx("FastFlags for Roblox · root edition", "FastFlags para Roblox · edição root"), 12f,
+                MUTED, Typeface.NORMAL, "sans-serif");
+        tagline.setPadding(0, dp(2), 0, 0);
+        tagline.setSingleLine(true);
+        tagline.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        heading.addView(tagline);
+        header.addView(heading, headingLp);
+
+        languageButton = textView(languagePt ? "PT" : "EN", 12.5f, ACCENT_SOFT,
                 Typeface.BOLD, "sans-serif-medium");
         languageButton.setGravity(Gravity.CENTER);
         languageButton.setBackgroundResource(R.drawable.bg_pill_outline);
-        languageButton.setPadding(dp(16), dp(9), dp(16), dp(9));
+        languageButton.setPadding(dp(18), 0, dp(18), 0);
+        languageButton.setMinWidth(dp(56));
+        languageButton.setMinHeight(dp(48));
         languageButton.setContentDescription(tx("Switch language", "Mudar idioma"));
         languageButton.setOnClickListener(v -> toggleLanguage());
-        titleRow.addView(languageButton);
-        header.addView(titleRow);
-
-        TextView subtitle = textView("FastFlags", 14f, ACCENT_SOFT,
-                Typeface.NORMAL, "sans-serif-medium");
-        subtitle.setPadding(0, dp(4), 0, 0);
-        header.addView(subtitle);
-
-        TextView tagline = textView(tx("FastFlags for Roblox • root edition.", "FastFlags para Roblox • edição root."), 13f,
-                MUTED, Typeface.NORMAL, "sans-serif");
-        tagline.setPadding(0, dp(7), 0, 0);
-        header.addView(tagline);
+        LinearLayout.LayoutParams langLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(48));
+        langLp.leftMargin = dp(8);
+        header.addView(languageButton, langLp);
 
         root.addView(header, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -392,12 +407,16 @@ public class MainActivity extends Activity {
         LinearLayout statusCard = new LinearLayout(this);
         statusCard.setOrientation(LinearLayout.HORIZONTAL);
         statusCard.setGravity(Gravity.CENTER_VERTICAL);
-        statusCard.setBackgroundResource(R.drawable.bg_card_dark);
-        statusCard.setPadding(dp(16), dp(13), dp(16), dp(13));
+        statusCard.setBackgroundResource(R.drawable.bg_status);
+        statusCard.setPadding(dp(16), dp(14), dp(16), dp(14));
 
-        statusDot = textView("●", 14f, MUTED2, Typeface.BOLD, "sans-serif");
-        statusDot.setPadding(0, 0, dp(10), 0);
-        statusCard.addView(statusDot);
+        statusDot = new View(this);
+        statusDot.setBackgroundResource(R.drawable.bg_dot);
+        statusDot.getBackground().mutate().setTint(MUTED2);
+        statusDot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(dp(10), dp(10));
+        dotLp.rightMargin = dp(12);
+        statusCard.addView(statusDot, dotLp);
 
         status = textView(tx("Checking root...", "Verificando root..."), 13.5f, TEXT_SOFT,
                 Typeface.NORMAL, "sans-serif");
@@ -407,7 +426,7 @@ public class MainActivity extends Activity {
 
         LinearLayout.LayoutParams statusLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        statusLp.topMargin = dp(18);
+        statusLp.topMargin = dp(16);
         statusLp.bottomMargin = dp(16);
         root.addView(statusCard, statusLp);
 
@@ -437,9 +456,11 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.CENTER);
         flagsHeader.addView(flagsTitle, flagsTitleLp);
-        flagCountText = textView("0", 19f, MUTED, Typeface.NORMAL, "sans-serif-medium");
+        flagCountText = textView("0", 13f, ACCENT_SOFT, Typeface.NORMAL, "sans-serif-medium");
         flagCountText.setBackgroundResource(R.drawable.bg_chip);
-        flagCountText.setPadding(dp(10), dp(4), dp(10), dp(4));
+        flagCountText.setGravity(Gravity.CENTER);
+        flagCountText.setIncludeFontPadding(false);
+        flagCountText.setPadding(dp(12), dp(5), dp(12), dp(5));
         FrameLayout.LayoutParams flagCountLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.END | Gravity.CENTER_VERTICAL);
@@ -454,7 +475,6 @@ public class MainActivity extends Activity {
         presetSpinner = new Spinner(this);
         presetAdapter = spinnerAdapter(java.util.Arrays.asList(presetNames));
         View presetBox = spinnerBox(presetSpinner, presetAdapter);
-        presetSpinner.setSelection(1, false);
         flagsCard.addView(presetBox, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -465,9 +485,10 @@ public class MainActivity extends Activity {
                 "Imported / saved JSON presets", "Presets JSON importados / salvos"));
         presetLabelRow.addView(savedPresetLabel, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        deletePresetText = textView(tx("Delete preset", "Excluir preset"), 11.5f,
-                Color.parseColor("#F0A3AD"), Typeface.NORMAL, "sans-serif-medium");
-        deletePresetText.setPadding(dp(8), dp(16), dp(2), dp(8));
+        deletePresetText = textView(tx("Delete preset", "Excluir preset"), 12f,
+                DANGER, Typeface.NORMAL, "sans-serif-medium");
+        deletePresetText.setPadding(dp(12), dp(16), dp(2), dp(8));
+        deletePresetText.setMinHeight(dp(48));
         deletePresetText.setVisibility(View.GONE);
         deletePresetText.setOnClickListener(v -> confirmDeletePreset());
         presetLabelRow.addView(deletePresetText);
@@ -486,35 +507,44 @@ public class MainActivity extends Activity {
 
         flagsCard.addView(fieldLabel(tx("Flags JSON", "JSON das flags")));
 
-        editor = new DragScrollEditText(this, mainScroll);
+        editor = new EditorScrollEditText(this);
         editor.setTextColor(TEXT);
         editor.setHintTextColor(MUTED2);
         editor.setHint("{\n  ...\n}");
         editor.setBackgroundResource(R.drawable.bg_editor_dark);
         editor.setTypeface(Typeface.MONOSPACE);
-        editor.setTextSize(13f);
-        editor.setLineSpacing(dp(3), 1f);
+        editor.setTextSize(12.5f);
+        editor.setLineSpacing(dp(4), 1f);
         editor.setGravity(Gravity.TOP | Gravity.START);
         editor.setInputType(InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_FLAG_MULTI_LINE
                 | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         editor.setHorizontallyScrolling(false);
-        editor.setVerticalScrollBarEnabled(false);
+        editor.setVerticalScrollBarEnabled(true);
+        editor.setScrollbarFadingEnabled(false);
+        editor.setScrollBarStyle(View.SCROLLBARS_INSIDE_INSET);
+        editor.setScrollBarSize(dp(5));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            editor.setVerticalScrollbarThumbDrawable(
+                    getDrawable(R.drawable.scrollbar_thumb));
+            editor.setVerticalScrollbarTrackDrawable(
+                    getDrawable(R.drawable.scrollbar_track));
+        }
         editor.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        editor.setMinHeight(dp(250));
-        editor.setPadding(dp(16), dp(14), dp(16), dp(14));
+        editor.setClipToOutline(true);
+        editor.setPadding(dp(16), dp(14), dp(24), dp(14));
 
         flagsCard.addView(editor, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(220)));
 
         LinearLayout metaRow = new LinearLayout(this);
         metaRow.setOrientation(LinearLayout.HORIZONTAL);
         metaRow.setGravity(Gravity.CENTER_VERTICAL);
         metaRow.setPadding(0, dp(9), 0, 0);
-        TextView scrollHint = hint(tx("↕ Tap to edit • drag to scroll", "↕ Toque para editar • arraste para rolar"));
+        TextView scrollHint = hint(tx("Tap to edit, drag to scroll", "Toque para editar, arraste para rolar"));
         metaRow.addView(scrollHint, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        editorValidText = textView(tx("Valid JSON", "JSON válido"), 11f, SUCCESS,
+        editorValidText = textView(tx("Valid JSON", "JSON válido"), 11.5f, SUCCESS,
                 Typeface.NORMAL, "sans-serif-medium");
         editorValidText.setPadding(dp(8), 0, 0, 0);
         metaRow.addView(editorValidText);
@@ -526,7 +556,7 @@ public class MainActivity extends Activity {
         );
 
         Button applyBtn = pillButton(tx("Apply + close Roblox", "Aplicar + fechar Roblox"),
-                R.drawable.bg_pill_primary, Color.WHITE, true, v -> applyFlags());
+                R.drawable.bg_pill_primary, ON_ACCENT, true, v -> applyFlags());
         addFullButton(flagsCard, applyBtn, 12, 54);
         addCard(root, flagsCard);
 
@@ -543,13 +573,14 @@ public class MainActivity extends Activity {
         fpsPropCheck.setTextSize(13f);
         fpsPropCheck.setLineSpacing(dp(2), 1f);
         fpsPropCheck.setBackgroundResource(R.drawable.bg_check_row);
-        fpsPropCheck.setPadding(dp(14), dp(13), dp(14), dp(13));
+        fpsPropCheck.setPadding(dp(14), dp(14), dp(14), dp(14));
+        fpsPropCheck.setMinHeight(dp(48));
         int[][] tintStates = new int[][]{
                 new int[]{android.R.attr.state_checked},
                 new int[]{-android.R.attr.state_checked}
         };
         fpsPropCheck.setButtonTintList(new ColorStateList(
-                tintStates, new int[]{ACCENT, Color.parseColor("#6F6D7C")}));
+                tintStates, new int[]{ACCENT, MUTED2}));
         LinearLayout.LayoutParams cbLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cbLp.topMargin = dp(14);
@@ -576,8 +607,8 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.CENTER);
         logHeader.addView(logTitle, logTitleLp);
-        TextView logTag = textView(tx("live", "tempo real"), 11.5f, MUTED2,
-                Typeface.NORMAL, "sans-serif");
+        TextView logTag = textView(tx("Live", "Ao vivo"), 11.5f, SUCCESS,
+                Typeface.NORMAL, "sans-serif-medium");
         FrameLayout.LayoutParams logTagLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.END | Gravity.CENTER_VERTICAL);
@@ -602,79 +633,88 @@ public class MainActivity extends Activity {
                     getDrawable(R.drawable.scrollbar_track));
         }
 
-        logView = textView(tx("Ready.\n", "Pronto.\n"), 11f, Color.parseColor("#A7F3D0"),
+        logView = textView(tx("Ready.\n", "Pronto.\n"), 11.5f, Color.parseColor("#A7F3D0"),
                 Typeface.NORMAL, "monospace");
-        logView.setLineSpacing(dp(2), 1f);
+        logView.setLineSpacing(dp(3), 1f);
         logView.setPadding(dp(14), dp(14), dp(20), dp(14));
         logScroll.addView(logView, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         LinearLayout.LayoutParams logLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(230));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(220));
         logLp.topMargin = dp(12);
         logCard.addView(logScroll, logLp);
         addCard(root, logCard);
 
         // ===== Warning =====
-        TextView foot = textView(
+        LinearLayout foot = new LinearLayout(this);
+        foot.setOrientation(LinearLayout.HORIZONTAL);
+        foot.setGravity(Gravity.TOP);
+        foot.setBackgroundResource(R.drawable.bg_warning);
+        foot.setPadding(dp(14), dp(13), dp(14), dp(13));
+
+        ImageView warnIcon = iconView(R.drawable.ic_warning, DANGER);
+        LinearLayout.LayoutParams warnIconLp = new LinearLayout.LayoutParams(dp(18), dp(18));
+        warnIconLp.topMargin = dp(1);
+        warnIconLp.rightMargin = dp(10);
+        foot.addView(warnIcon, warnIconLp);
+
+        TextView footText = textView(
                 tx("Warning: changing FFlags modifies the client and may result in a ban. Use an alternate account.",
                         "Aviso: modificar FFlags altera o cliente e pode resultar em ban. Use uma conta alternativa."),
-                11.5f, DANGER, Typeface.NORMAL, "sans-serif");
-        foot.setLineSpacing(dp(2), 1f);
-        foot.setBackgroundResource(R.drawable.bg_warning);
-        foot.setPadding(dp(16), dp(14), dp(16), dp(14));
+                12f, DANGER, Typeface.NORMAL, "sans-serif");
+        footText.setLineSpacing(dp(2), 1f);
+        foot.addView(footText, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         LinearLayout.LayoutParams footLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        footLp.bottomMargin = dp(10);
+        footLp.bottomMargin = dp(12);
         root.addView(foot, footLp);
 
         // ===== Dock =====
         dock = new LinearLayout(this);
         dock.setOrientation(LinearLayout.VERTICAL);
         dock.setBackgroundResource(R.drawable.bg_dock);
-        dock.setPadding(dp(14), dp(10), dp(14), dp(8));
+        dock.setPadding(dp(14), dp(10), dp(14), dp(6));
 
         LinearLayout applyBar = new LinearLayout(this);
         applyBar.setOrientation(LinearLayout.HORIZONTAL);
         applyBar.setGravity(Gravity.CENTER_VERTICAL);
         applyBar.setBackgroundResource(R.drawable.bg_apply_bar);
-        applyBar.setPadding(dp(12), dp(8), dp(10), dp(8));
+        applyBar.setPadding(dp(10), dp(8), dp(10), dp(8));
         applyBar.setClickable(true);
         applyBar.setOnClickListener(v -> applyFlags());
 
-        TextView play = textView("▶", 15f, Color.parseColor("#24124D"),
-                Typeface.BOLD, "sans-serif");
-        play.setGravity(Gravity.CENTER);
+        FrameLayout play = new FrameLayout(this);
         play.setBackgroundResource(R.drawable.bg_play_circle);
+        ImageView playIcon = iconView(R.drawable.ic_play, ACCENT_SOFT);
+        FrameLayout.LayoutParams playIconLp = new FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER);
+        playIconLp.leftMargin = dp(2);
+        play.addView(playIcon, playIconLp);
         applyBar.addView(play, new LinearLayout.LayoutParams(dp(40), dp(40)));
 
         LinearLayout applyTexts = new LinearLayout(this);
         applyTexts.setOrientation(LinearLayout.VERTICAL);
+        applyTexts.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams atLp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         atLp.leftMargin = dp(12);
-        TextView applyTitle = textView(tx("Apply and close Roblox", "Aplicar e fechar Roblox"), 15f, Color.WHITE,
+        TextView applyTitle = textView(tx("Apply and close Roblox", "Aplicar e fechar Roblox"), 15f, ON_ACCENT,
                 Typeface.BOLD, "sans-serif");
         applyTexts.addView(applyTitle);
-        TextView applySub = textView("FFlag Injector • Root", 11.5f,
-                Color.parseColor("#EDE9FE"), Typeface.NORMAL, "sans-serif");
-        applySub.setPadding(0, dp(1), 0, 0);
-        applyTexts.addView(applySub);
-        applyBar.addView(applyTexts, atLp);
-
-        TextView chevron = textView("›", 24f, Color.WHITE, Typeface.BOLD, "sans-serif");
-        chevron.setPadding(dp(6), 0, dp(6), 0);
-        applyBar.addView(chevron);
-
-        dock.addView(applyBar, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(68)));
-
         dockStatus = textView(tx("Loading flags...", "Carregando flags..."), 11.5f, DOCK_SUB,
                 Typeface.NORMAL, "sans-serif");
-        dockStatus.setGravity(Gravity.CENTER);
-        dockStatus.setPadding(0, dp(8), 0, dp(4));
-        dock.addView(dockStatus, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        dockStatus.setPadding(0, dp(1), 0, 0);
+        dockStatus.setSingleLine(true);
+        dockStatus.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        applyTexts.addView(dockStatus);
+        applyBar.addView(applyTexts, atLp);
+
+        ImageView chevron = iconView(R.drawable.ic_chevron_right, ON_ACCENT);
+        applyBar.addView(chevron, new LinearLayout.LayoutParams(dp(30), dp(40)));
+
+        dock.addView(applyBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(64)));
 
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
@@ -695,31 +735,34 @@ public class MainActivity extends Activity {
             item.setOrientation(LinearLayout.VERTICAL);
             item.setGravity(Gravity.CENTER_HORIZONTAL);
             item.setClickable(true);
+            item.setContentDescription(labels[i]);
             item.setOnClickListener(v -> onNavClick(idx));
 
             FrameLayout iconBox = new FrameLayout(this);
             ImageView iv = new ImageView(this);
             iv.setImageResource(icons[i]);
+            iv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             FrameLayout.LayoutParams ilp = new FrameLayout.LayoutParams(dp(22), dp(22));
             ilp.gravity = Gravity.CENTER;
             iconBox.addView(iv, ilp);
-            item.addView(iconBox, new LinearLayout.LayoutParams(dp(60), dp(30)));
+            item.addView(iconBox, new LinearLayout.LayoutParams(dp(56), dp(32)));
 
-            TextView label = textView(labels[i], 10.5f, NAV_IDLE,
+            TextView label = textView(labels[i], 11f, NAV_IDLE,
                     Typeface.NORMAL, "sans-serif");
             label.setGravity(Gravity.CENTER);
             label.setPadding(0, dp(3), 0, 0);
+            label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             item.addView(label);
 
             nav.addView(item, new LinearLayout.LayoutParams(
-                    0, dp(56), 1f));
+                    0, dp(60), 1f));
 
             navIcons[i] = iconBox;
             navIconViews[i] = iv;
             navLabels[i] = label;
         }
         dock.addView(nav, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(60)));
 
         screen.addView(mainScroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -819,11 +862,12 @@ public class MainActivity extends Activity {
             boolean on = i == idx;
             if (navIcons[i] == null) continue;
             navIcons[i].setBackgroundResource(on ? R.drawable.bg_nav_active : 0);
-            int color = on ? Color.WHITE : NAV_IDLE;
+            int color = on ? ACCENT_SOFT : NAV_IDLE;
             navIconViews[i].setColorFilter(color);
             navLabels[i].setTextColor(color);
-            navLabels[i].setTypeface(Typeface.create("sans-serif",
-                    on ? Typeface.BOLD : Typeface.NORMAL));
+            navLabels[i].setTypeface(Typeface.create(
+                    on ? "sans-serif-medium" : "sans-serif",
+                    Typeface.NORMAL));
         }
     }
 
@@ -840,23 +884,59 @@ public class MainActivity extends Activity {
 
     private void loadPrefs() {
         SharedPreferences prefs = getSharedPreferences("fflag_injector", MODE_PRIVATE);
+        int optPos = prefs.getInt("opt_level", 1);
+        if (optPos < 0 || optPos >= presetJsons.length) optPos = 1;
+        String savedCustom = prefs.getString("custom_preset", "");
+        int customPos = 0;
+        if (savedCustom != null && !savedCustom.isEmpty()) {
+            int found = presetOptionNames.indexOf(savedCustom);
+            if (found > 0) customPos = found;
+        }
         String saved = prefs.getString("json", null);
         if (saved == null || saved.trim().isEmpty()) {
-            saved = presetMediumOptimization();
+            saved = presetJsons[optPos];
         }
         settingText = true;
         editor.setText(saved);
         settingText = false;
         fpsPropCheck.setChecked(prefs.getBoolean("fps_prop", false));
+
+        suppressPresetLoad = true;
+        if (presetSpinner != null) presetSpinner.setSelection(optPos, false);
+        if (customPresetSpinner != null) {
+            customPresetSpinner.setSelection(customPos, false);
+        }
+        updateDeletePresetVisibility(customPos);
+        releasePresetSuppressAfterLayout();
         updateEditorMeta();
     }
 
+    private void releasePresetSuppressAfterLayout() {
+        final View decor = getWindow().getDecorView();
+        decor.getViewTreeObserver().addOnGlobalLayoutListener(
+                new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+                    @Override
+                    public void onGlobalLayout() {
+                        if (decor.getViewTreeObserver().isAlive()) {
+                            decor.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+                        }
+                        suppressPresetLoad = false;
+                    }
+                });
+    }
+
     private void savePrefs() {
+        if (editor == null || presetSpinner == null || fpsPropCheck == null) return;
+        int optPos = presetSpinner.getSelectedItemPosition();
+        if (optPos < 0 || optPos >= presetJsons.length) optPos = 1;
+        String customName = selectedCustomPresetName == null ? "" : selectedCustomPresetName;
         getSharedPreferences("fflag_injector", MODE_PRIVATE)
                 .edit()
                 .putString("json", editor.getText().toString())
                 .putBoolean("fps_prop", fpsPropCheck.isChecked())
-                .apply();
+                .putInt("opt_level", optPos)
+                .putString("custom_preset", customName)
+                .commit();
     }
 
     private void updateEditorMeta() {
@@ -901,7 +981,7 @@ public class MainActivity extends Activity {
         if (!jsonValid) {
             dockStatus.setText(tx("Invalid JSON • fix it before applying",
                     "JSON inválido • corrija para aplicar"));
-            dockStatus.setTextColor(DANGER);
+            dockStatus.setTextColor(DOCK_INVALID);
             return;
         }
         String flags = flagCount + (flagCount == 1
@@ -912,7 +992,7 @@ public class MainActivity extends Activity {
                 : (rootOk ? tx("root OK", "root OK")
                         : tx("root unavailable", "root indisponível"));
         dockStatus.setText(flags + " • " + rootStatus);
-        dockStatus.setTextColor(flagCount == 0 ? MUTED2 : DOCK_SUB);
+        dockStatus.setTextColor(DOCK_SUB);
     }
 
     private void appendLog(String text) {
@@ -1007,6 +1087,7 @@ public class MainActivity extends Activity {
             suppressPresetLoad = false;
         }
         updateDeletePresetVisibility(0);
+        savePrefs();
     }
 
     private void onPresetSelected(int position) {
@@ -1024,6 +1105,7 @@ public class MainActivity extends Activity {
             }
         }
         updateDeletePresetVisibility(position);
+        savePrefs();
     }
 
     private void updateDeletePresetVisibility(int position) {
@@ -1368,7 +1450,7 @@ public class MainActivity extends Activity {
                         ? tx("Root connected", "Root conectado")
                         : tx("Root disconnected", "Root desconectado"));
                 status.setTextColor(TEXT_SOFT);
-                statusDot.setTextColor(ready ? SUCCESS : DANGER);
+                statusDot.getBackground().mutate().setTint(ready ? SUCCESS : DANGER);
                 updateDockStatus();
 
                 appendLog("=== " + tx("Detection", "Detecção") + " ===\n");
@@ -1554,6 +1636,12 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        savePrefs();
+        super.onPause();
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         if (pkgAdapter != null) {
@@ -1562,8 +1650,8 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * EditText que permite tocar para editar, mas quando o dedo arrasta na vertical
-     * rola a tela inteira (ScrollView pai) em vez de selecionar texto.
+     * LogScrollView: ao arrastar dentro do log, rola o proprio log
+     * em vez de arrastar o ScrollView pai.
      */
     private static class LogScrollView extends ScrollView {
         LogScrollView(Context context) {
@@ -1585,17 +1673,25 @@ public class MainActivity extends Activity {
         }
     }
 
-    private static class DragScrollEditText extends EditText {
-        private final ScrollView target;
+    /**
+     * EditText do JSON: tocar edita; arrastar na vertical rola o proprio
+     * editor (com barra de rolagem) sem arrastar a tela inteira.
+     */
+    private static class EditorScrollEditText extends EditText {
         private final int touchSlop;
         private float downY;
         private float lastY;
         private boolean dragging;
 
-        DragScrollEditText(Context context, ScrollView target) {
+        EditorScrollEditText(Context context) {
             super(context);
-            this.target = target;
             this.touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
+        }
+
+        private void disallowParentIntercept(boolean disallow) {
+            if (getParent() != null) {
+                getParent().requestDisallowInterceptTouchEvent(disallow);
+            }
         }
 
         @Override
@@ -1605,6 +1701,7 @@ public class MainActivity extends Activity {
                     downY = event.getY();
                     lastY = downY;
                     dragging = false;
+                    disallowParentIntercept(true);
                     super.onTouchEvent(event);
                     return true;
 
@@ -1624,7 +1721,7 @@ public class MainActivity extends Activity {
                         float y = event.getY();
                         int delta = Math.round(lastY - y);
                         if (delta != 0) {
-                            target.scrollBy(0, delta);
+                            scrollBy(0, delta);
                             lastY = y;
                         }
                         return true;
@@ -1634,12 +1731,16 @@ public class MainActivity extends Activity {
                 case MotionEvent.ACTION_UP:
                     if (dragging) {
                         dragging = false;
+                        disallowParentIntercept(false);
                         return true;
                     }
-                    return super.onTouchEvent(event);
+                    boolean handled = super.onTouchEvent(event);
+                    disallowParentIntercept(false);
+                    return handled;
 
                 case MotionEvent.ACTION_CANCEL:
                     dragging = false;
+                    disallowParentIntercept(false);
                     return super.onTouchEvent(event);
 
                 default:
